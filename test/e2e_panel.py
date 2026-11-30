@@ -121,8 +121,9 @@ with sync_playwright() as pw:
     #  15.09: bir alici - muellim.  Sagird/valideyn qapilari yoxdur,
     #  kodu olanlara kicik setir var.
     ok(pg.locator("a.pdoor").count() == 0, "sagird/valideyn qapilari yoxdur")
-    ok(pg.locator(".hlinks a[href='sagird/']").count() == 1 and pg.locator(".hlinks a[href='valideyn/']").count() == 1,
-       "kodla giris kicik setirdedir")
+    #  «Kodun var?» blokunda (.codein) iki kicik duyme - sagird / valideyn
+    ok(pg.locator(".codein a[href='sagird/']").count() == 1 and pg.locator(".codein a[href='valideyn/']").count() == 1,
+       "kodla giris kicik setirdedir («Kodun var?»)")
 
     ok(pg.locator('a[href="muellim/"]').count() >= 1, "muellim kecidi var")
     ok(pg.locator('a[href="sagird/"]').count() >= 1, "sagird kecidi var")
@@ -145,7 +146,7 @@ with sync_playwright() as pw:
     ok(db("select count(*) c from public.visits where src is not null and src <> 'wa'", one=True)["c"] == 0, "pis menbe atilir")
     #  ilk ekran (14.09): uc qapi numuneye aparir, hesab kecidleri kicikdir
     ok(pg.locator(".doors a[href='muellim/#/demo']").count() == 1 and
-       pg.locator(".doors a[href='muellim/']").count() == 1 and pg.locator(".doors a").count() == 2,
+       pg.locator(".doors a[href='muellim/#/qeyd']").count() == 1 and pg.locator(".doors a").count() == 2,
        "ilk ekranda iki qapi: numune + hesab yarat")
     ok(pg.locator(".hlinks a[href='muellim/']").count() == 1, "«Hesabınıza keçin» kicik kecid kimi qalir")
 
@@ -572,7 +573,8 @@ with sync_playwright() as pw:
     pg.go_back(); pg.wait_for_selector("#btnRef", timeout=8000)
     ok("#/r/" in pg.url, "brauzerin 'geri' duymesi isleyir", pg.url.split("#")[-1])
     pg.click("#btnB"); pg.wait_for_selector("#gTabs", timeout=8000)
-    pg.click("#btnBack"); pg.wait_for_selector("#btnGroup", timeout=8000)
+    #  «Geri» GELDIYI yere qaytarir (hesabat) - sonraki addim ana ekrani ozu acir
+    pg.click("#btnBack"); pg.wait_for_function("location.hash.indexOf('#/g/') !== 0", timeout=8000)
 
     print("I2 · Şagirdi dayandırmaq — yer azad olur")
     #  Yer limiti "is_active"e baxir, amma panelde sagirdi deaktiv
