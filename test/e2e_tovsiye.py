@@ -8,9 +8,11 @@ gedir.  Muellim B hemin linkle gelib qeydiyyatdan kecir - idareetmede
 """
 import time, psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 BASE = "http://127.0.0.1:8010/"
-PANEL = BASE + "muellim/index.html"
+PANEL = BASE + "muellim/index.html?yeni=0"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 CFG = """window.CFG = { SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_ANON_KEY: "test-anon-key", STUDENT_URL: "https://bil10.az/sagird/", PARENT_URL: "https://bil10.az/valideyn/", SHOW_PLANS: false };"""
 BAD = [0]
 def ok(c, ad, elave=""):
@@ -40,7 +42,7 @@ with sync_playwright() as pw:
     pa = qur(ctxA, MAIL_A, "Aygün müəllim")
     pa.wait_for_selector("#btnSetup", timeout=30000)
     pa.fill("#aname", "Aygün müəllim"); pa.click("#btnSetup")
-    pa.wait_for_selector("#btnGroup", timeout=30000)
+    ana_ekran(pa, 30000)
     acc = q("select a.id acc, a.owner_id own from public.accounts a join auth.users u"
             " on u.id=a.owner_id where u.email=%s", (MAIL_A,), one=True)
     src = q("select id, subject_id, level_id, program_id from public.tests"
@@ -92,7 +94,7 @@ with sync_playwright() as pw:
     pa2.route("**/config.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=CFG))
     pa2.goto(PANEL); pa2.wait_for_selector("#email", timeout=30000)
     pa2.fill("#email", MAIL_A); pa2.fill("#pass", "parol1234"); pa2.click("#btnAuth")
-    pa2.wait_for_selector("#btnGroup", timeout=30000)
+    ana_ekran(pa2, 30000)
     say = pa2.evaluate("""() => new Promise(r => { var x=new XMLHttpRequest();
       x.open("POST","http://127.0.0.1:54321/rest/v1/rpc/rpc_ref_link");
       x.setRequestHeader("Content-Type","application/json");

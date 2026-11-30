@@ -4,9 +4,10 @@
 import os, time, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu
 
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
-BASE = "http://127.0.0.1:8010/"; PANEL = BASE + "muellim/index.html"
+BASE = "http://127.0.0.1:8010/"; PANEL = BASE + "muellim/index.html?yeni=0"
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 SHOT = "/tmp/claude-0/vaxt"; os.makedirs(SHOT, exist_ok=True)
 CFG = """window.CFG = { SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_ANON_KEY: "test-anon-key", SHOW_PLANS: false };"""
@@ -36,19 +37,16 @@ with sync_playwright() as p:
     t.click("#btnSwap"); t.fill("#fname", "Sil Müəllim"); t.fill("#email", "sil%d@t.az" % int(time.time()))
     t.fill("#pass", "parol1234"); t.click("#btnAuth"); t.wait_for_selector("#btnSetup", timeout=15000)
     t.fill("#aname", "Sil hesabı"); t.click("#btnSetup")
-    t.wait_for_selector("#btnGroup", timeout=15000)
-    t.fill("#gname", "3-cü sinif"); t.select_option("#glevel", "3"); t.click("#btnGroup")
-    t.wait_for_selector("#groups .gcard", timeout=15000)
+    qrup_yarat(t, "3-cü sinif", "3", t=15000)
     db("""insert into public.subscriptions (account_id, plan_id, status, current_period_end)
           select a.id, p.id, 'active', now() + interval '30 days' from public.accounts a, public.plans p where p.slug = 'repetitor-25'""")
-    t.click("#groups .gcard"); t.wait_for_selector("#gTabs", timeout=15000)
-    try: t.wait_for_selector("#sname", state="visible", timeout=3000)
-    except Exception: t.click("#btnStuOpen")
+    t.reload(); t.wait_for_selector("#gTabs", timeout=15000)   #  abune qrup acilandan sonra yazildi
+    sagird_formu(t)
     t.fill("#sname", "Aysu Məmmədova"); t.click("#btnStu"); t.wait_for_selector(".stu .l3 .code", timeout=15000)
     gid = db("select id::text i from public.classes limit 1", one=True)["i"]
 
     def gen(title):
-        t.goto(PANEL); t.wait_for_selector("#groups .gcard", timeout=15000); t.wait_for_timeout(300)
+        t.goto(PANEL + "#/gs"); t.wait_for_selector("#groups .gcard", timeout=15000); t.wait_for_timeout(300)
         t.evaluate("location.hash = '#/gen'"); t.wait_for_selector("#gsub", timeout=15000)
         t.wait_for_function("[...document.querySelectorAll('#gsub option')].some(o => o.value === 'riyaziyyat')", timeout=20000)
         t.select_option("#gsub", "riyaziyyat"); t.wait_for_timeout(900); t.fill("#gCnt", "5"); t.fill("#gTitle", title)
@@ -68,7 +66,7 @@ with sync_playwright() as p:
 
     print("B · Pick siyahısında vərəq keçidi")
     #  real yol: Icmal -> qrup -> Tapsiriqlar (geri duymesi bu yolu geri gedir)
-    t.goto(PANEL); t.wait_for_selector("#groups .gcard", timeout=15000); t.wait_for_timeout(300)
+    t.goto(PANEL + "#/gs"); t.wait_for_selector("#groups .gcard", timeout=15000); t.wait_for_timeout(300)
     t.click("#groups .gcard"); t.wait_for_selector("#btnAsgs", timeout=15000)
     t.click("#btnAsgs"); t.wait_for_selector("#aList .trow", timeout=15000); t.wait_for_timeout(500)
     ok(t.locator("#aList .trw .tgo").count() >= 1, "oz testinin yaninda vereq kecidi var", t.locator("#aList .trw .tgo").count())
@@ -106,7 +104,7 @@ with sync_playwright() as p:
     db("""insert into public.attempts (student_id, test_id, class_id, status, score, max_score, percent, finished_at)
           values (%s, %s, %s, 'submitted', 3, 5, 60, now())""", (sid, t2, gid))
     #  eyni unvana goto naviqasiya yaratmir - tam yuklenme, sonra hash
-    t.goto(PANEL); t.wait_for_selector("#groups .gcard", timeout=15000); t.wait_for_timeout(300)
+    t.goto(PANEL + "#/gs"); t.wait_for_selector("#groups .gcard", timeout=15000); t.wait_for_timeout(300)
     t.evaluate("location.hash = '#/t/%s'" % t2); t.wait_for_selector("#btnTDel", timeout=15000)
     ok(t.locator("#btnTDel").is_disabled(), "cehd varsa Sil bagli")
     ok("silinmir" in (t.get_attribute("#btnTDel", "title") or ""), "sebebi yazilib", t.get_attribute("#btnTDel", "title"))

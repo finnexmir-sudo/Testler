@@ -10,7 +10,8 @@ import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
 
 ROOT    = "http://127.0.0.1:8010/"
-PANEL   = ROOT + "muellim/index.html"
+PANEL   = ROOT + "muellim/index.html?yeni=0"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 CHROME  = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 DSN     = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 TEST_CFG = """window.CFG = {
@@ -71,7 +72,7 @@ with sync_playwright() as pw:
     #  qapilar ILK EKRANDADIR (14.09): asagidaki tekrar blok cixarilib
     pg.goto(ROOT + "index.html"); pg.wait_for_selector(".doors", timeout=15000)
     links = pg.locator(".doors a").evaluate_all("els => els.map(e => e.getAttribute('href'))")
-    ok(links == ["muellim/#/demo", "muellim/"], "iki qapi: numune + hesab yarat (sagird/valideyn qapisi yoxdur - alici muellimdir)", links)
+    ok(links == ["muellim/#/demo", "muellim/#/qeyd"], "iki qapi: numune + hesab yarat (qeydiyyat formasi, 30.11) - sagird/valideyn qapisi yoxdur", links)
     ok(pg.locator("#demo").count() == 0 and pg.locator("#cta a[href='muellim/']").count() == 1,
        "tekrar numune bloku yoxdur, yerinde «Hesab yarat»")
 
@@ -79,7 +80,7 @@ with sync_playwright() as pw:
     #  Huninin en boyuk deliyi: formaya gelen 18 neferden 12-si geri
     #  donurdu, numuneye kecid ise yalniz ana sehifede idi.
     ap = page(ctx, 412, 915)
-    ap.goto(ROOT + "muellim/index.html")
+    ap.goto(ROOT + "muellim/index.html?yeni=0")
     ap.wait_for_selector("#btnAuth", timeout=20000)
     ok(ap.locator("#btnDemoGo").count() == 1, "giris ekraninda «Nümunəyə bax» duymesi")
     ok(ap.locator(".authback a[href='../']").count() == 1,

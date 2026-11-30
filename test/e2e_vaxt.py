@@ -7,10 +7,12 @@ Sekiller: /tmp/claude-0/vaxt/*.png
 import os, time, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu
 
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 BASE = "http://127.0.0.1:8010/"
-PANEL, STUDENT = BASE + "muellim/index.html", BASE + "sagird/index.html"
+PANEL, STUDENT = BASE + "muellim/index.html?yeni=0", BASE + "sagird/index.html"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 SHOT = "/tmp/claude-0/vaxt"; os.makedirs(SHOT, exist_ok=True)
 CFG = """window.CFG = { SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_ANON_KEY: "test-anon-key", SHOW_PLANS: false };"""
@@ -51,15 +53,12 @@ with sync_playwright() as p:
     t.click("#btnSwap"); t.fill("#fname", "Vaxt Müəllim"); t.fill("#email", "vaxt%d@t.az" % int(time.time()))
     t.fill("#pass", "parol1234"); t.click("#btnAuth"); t.wait_for_selector("#btnSetup", timeout=15000)
     t.fill("#aname", "Vaxt hesabı"); t.click("#btnSetup")
-    t.wait_for_selector("#btnGroup", timeout=15000)
-    t.fill("#gname", "3-cü sinif"); t.select_option("#glevel", "3"); t.click("#btnGroup")
-    t.wait_for_selector("#groups .gcard", timeout=15000)
+    qrup_yarat(t, "3-cü sinif", "3", t=15000)
     db("""insert into public.subscriptions (account_id, plan_id, status, current_period_end)
           select a.id, p.id, 'active', now() + interval '30 days' from public.accounts a, public.plans p
            where p.slug = 'repetitor-25'""")
-    t.click("#groups .gcard"); t.wait_for_selector("#gTabs", timeout=15000)
-    try: t.wait_for_selector("#sname", state="visible", timeout=3000)
-    except Exception: t.click("#btnStuOpen")
+    t.reload(); t.wait_for_selector("#gTabs", timeout=15000)   #  abune qrup acilandan sonra yazildi
+    sagird_formu(t)
     t.fill("#sname", "Aysu Məmmədova"); t.click("#btnStu"); t.wait_for_selector(".stu .l3 .code", timeout=15000)
     code = db("select login_code c from public.students limit 1", one=True)["c"]
     t.goto(PANEL + "#/gen"); t.wait_for_selector("#gsub", timeout=15000); t.wait_for_timeout(600)

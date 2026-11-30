@@ -13,8 +13,10 @@ Uc iddia:
 import sys, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran
 
-PANEL  = "http://127.0.0.1:8010/muellim/index.html"
+PANEL  = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 BASE   = "http://127.0.0.1:8010"
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 DSN    = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
@@ -67,9 +69,8 @@ with sync_playwright() as pw:
     pg.fill("#pass", "parol1234"); pg.click("#btnAuth")
     pg.wait_for_selector("#btnSetup", timeout=15000)
     pg.fill("#aname", "Cedvel hesabi")
-    pg.click("#btnSetup"); pg.wait_for_selector("#gForm", timeout=20000)
-    pg.fill("#gname", "9-A qrupu"); pg.click("#btnGroup")
-    pg.wait_for_selector(".gcard", timeout=20000)
+    pg.click("#btnSetup")
+    qrup_yarat(pg, "9-A qrupu", t=20000)
     acc = db("select a.id, a.owner_id from public.accounts a join auth.users u"
              " on u.id = a.owner_id where u.email = 'cd@t.az'", one=True)
     cls = db("select id from public.classes where account_id = %s", (acc["id"],), one=True)["id"]

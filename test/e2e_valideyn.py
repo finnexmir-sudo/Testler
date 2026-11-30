@@ -9,9 +9,11 @@ Bu suite iki seyi olcur:
 """
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran
 
 APP    = "http://127.0.0.1:8010/valideyn/index.html"
-PANEL  = "http://127.0.0.1:8010/muellim/index.html"
+PANEL  = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 DSN    = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 TEST_CFG = """window.CFG = {
@@ -65,7 +67,7 @@ with sync_playwright() as pw:
     pg.fill("#pass", "parol1234")
     pg.click("#btnAuth"); pg.wait_for_selector("#btnSetup", timeout=15000)
     pg.fill("#aname", "Riyaziyyat")
-    pg.click("#btnSetup"); pg.wait_for_selector("#btnGroup", timeout=15000)
+    pg.click("#btnSetup"); ana_ekran(pg)
 
     #  Qrup ve iki sagird - SQL ile, suite qisa qalsin
     acc = db("select id, owner_id from public.accounts limit 1", one=True)
@@ -87,7 +89,8 @@ with sync_playwright() as pw:
                   'Rasad Memmedov','Rasad M.','SAGIRD22')""",
        (acc["id"], acc["owner_id"], acc["id"], acc["owner_id"]))
 
-    pg.reload(); pg.wait_for_selector("#groups", timeout=15000)
+    #  yeni Icmalda qrup siyahisi «Qruplar» (#/gs) ekranindadir
+    pg.goto(PANEL + "#/gs"); pg.reload(); pg.wait_for_selector("#groups .gcard", timeout=15000)
     pg.locator("#groups .grp, #groups .gcard").first.click()
     pg.wait_for_selector(".stu", timeout=15000)
 

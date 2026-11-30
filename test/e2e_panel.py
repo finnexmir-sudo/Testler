@@ -4,6 +4,7 @@
 import re, sys, time
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu
 
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 
@@ -17,7 +18,8 @@ def db(sql, args=None, one=False):
         if cur.description:
             return cur.fetchone() if one else cur.fetchall()
 
-PANEL = "http://127.0.0.1:8010/muellim/index.html"
+PANEL = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 # Tehlukesizlik kilidi: yoxlama YALNIZ yerli mock-a getmelidir.
 # Bir defe ?v=N nisani route qalibini pozdu ve test heqiqi layiheye getdi.
 BLOCK = "**://*.supabase.co/**"
@@ -406,8 +408,7 @@ with sync_playwright() as pw:
 
     ok(pg.locator("#snick").count() == 0,
        "leqeb sahesi yoxdur - qisa forma avtomatik yaranir")
-    try: pg.wait_for_selector("#sname", state="visible", timeout=3000)   # 0 sagirdde forma ozu acilir
-    except Exception: pg.click("#btnStuOpen")
+    sagird_formu(pg)
     pg.fill("#sname", "Kənan Əliyev")
     pg.click("#btnStu"); pg.wait_for_timeout(900)
     ok(pg.locator(".stu").count() == 2, "ikinci sagird elave olunur")
@@ -432,8 +433,7 @@ with sync_playwright() as pw:
 
     print("E · Paket limiti panel içində")
     for nm in ["Sagird 3", "Sagird 4", "Sagird 5"]:
-        try: pg.wait_for_selector("#sname", state="visible", timeout=3000)   # 0 sagirdde forma ozu acilir
-        except Exception: pg.click("#btnStuOpen")
+        sagird_formu(pg)
         pg.fill("#sname", nm)
         pg.click("#btnStu"); pg.wait_for_timeout(700)
     ok(pg.locator(".stu").count() == 5, "5 sagird elave olundu",

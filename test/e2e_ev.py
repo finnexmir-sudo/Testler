@@ -7,10 +7,12 @@ Uc tetbiq, bir axin.  Sekiller: /tmp/claude-0/ev/*.png (istifadeci baxir).
 import os, time, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu
 
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 BASE = "http://127.0.0.1:8010/"
-PANEL, STUDENT, PARENT = BASE + "muellim/index.html", BASE + "sagird/index.html", BASE + "valideyn/index.html"
+PANEL, STUDENT, PARENT = BASE + "muellim/index.html?yeni=0", BASE + "sagird/index.html", BASE + "valideyn/index.html"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 SHOT = "/tmp/claude-0/ev"; os.makedirs(SHOT, exist_ok=True)
 CFG = """window.CFG = { SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_ANON_KEY: "test-anon-key",
@@ -52,13 +54,9 @@ with sync_playwright() as p:
     t.click("#btnSwap"); t.fill("#fname", "Ev Müəllim"); t.fill("#email", "ev%d@t.az" % int(time.time()))
     t.fill("#pass", "parol1234"); t.click("#btnAuth"); t.wait_for_selector("#btnSetup", timeout=15000)
     t.fill("#aname", "Ev hesabı"); t.click("#btnSetup")
-    t.wait_for_selector("#btnGroup", timeout=15000)
-    t.fill("#gname", "3-cü sinif"); t.select_option("#glevel", "3"); t.click("#btnGroup")
-    t.wait_for_selector("#groups .gcard", timeout=15000); t.click("#groups .gcard")
-    t.wait_for_selector("#gTabs", timeout=15000)
+    qrup_yarat(t, "3-cü sinif", "3", t=15000)
     for nm in ("Aysu Məmmədova", "Kənan Əliyev"):
-        try: t.wait_for_selector("#sname", state="visible", timeout=3000)
-        except Exception: t.click("#btnStuOpen")
+        sagird_formu(t)
         t.fill("#sname", nm); t.click("#btnStu"); t.wait_for_timeout(600)
     t.wait_for_selector(".stu .l3 .code", timeout=15000)
     gid = db("select id::text i from public.classes limit 1", one=True)["i"]

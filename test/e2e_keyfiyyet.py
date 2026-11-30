@@ -9,8 +9,10 @@ statistikasini redaktorda gorur."""
 import time
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran
 
-PANEL   = "http://127.0.0.1:8010/muellim/index.html"
+PANEL   = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 CHROME  = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 DSN     = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 TEST_CFG = """window.CFG = {
@@ -68,9 +70,7 @@ with sync_playwright() as pw:
     pg.fill("#pass", "parol1234"); pg.click("#btnAuth")
     pg.wait_for_selector("#btnSetup", timeout=15000)
     pg.fill("#aname", "KF hesabı"); pg.click("#btnSetup")
-    pg.wait_for_selector("#btnGroup", timeout=15000)
-    pg.fill("#gname", "3-cü sinif"); pg.select_option("#glevel", "3"); pg.click("#btnGroup")
-    pg.wait_for_selector("#groups .gcard", timeout=15000)
+    qrup_yarat(pg, "3-cü sinif", "3", t=15000)
     UID = db("select id::text i from auth.users limit 1", one=True)["i"]
     AID = db("select id::text i from public.accounts limit 1", one=True)["i"]
     GID = db("select id::text i from public.classes limit 1", one=True)["i"]
