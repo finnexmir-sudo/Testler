@@ -210,7 +210,7 @@ with sync_playwright() as pw:
        "duzelis duymesi tarixceye gore qalir (1-ci fesil 3/6)")
     pg.click("#sTabs [data-v='x']"); pg.wait_for_timeout(150)
     ok(pg.locator("#dgMap .dgrow.st-weak").count() == 0, "son xeritede zeif fesil yoxdur")
-    ok("Bütün mövzular yaxşıdır" in box, "muellimde 'hamisi yaxsidir'")
+    ok("Bu yoxlamada bütün mövzular yaxşı çıxıb" in box, "muellimde «hamisi yaxsi» (30.11: ilkin yoxlama dili)")
     if os.environ.get("SHOT"): pg.locator("#diagBox").screenshot(path=os.environ["SHOT"] + "/diaq_muellim2.png")
 
     print("G · Test vərəqi: diaqnostik testdə «Yenidən yığ» və «Qrupa təyin et» yoxdur")
