@@ -532,9 +532,12 @@
     } else if ((weak || []).length) {
       out += "<h2>Zəif mövzular</h2><div class='card pad0'>" +
         weak.map(function (w) {
+          //  941: az cavabli netice «ilkin»dir (muellim kartindaki kimi) + son yoxlama tarixi
+          var ilkin = w.firm === false;
           return '<div class="row">' +
             "<div><b>" + esc(w.topic) + "</b><i>" +
-              [ w.subject, w.answers + " cavab" ].filter(Boolean).map(esc).join(" · ") +
+              [ w.subject, w.answers + " cavab" + (ilkin ? " · ilkin nəticə" : ""),
+                w.last_at ? "son yoxlama " + dateAz(w.last_at) : "" ].filter(Boolean).map(esc).join(" · ") +
             "</i></div>" +
             '<span class="pct ' + faizSinif(w.percent) + '">' +
               Math.round(w.percent) + "%</span>" +

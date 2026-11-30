@@ -596,6 +596,10 @@
       var avg = 0;
       worked.forEach(function (t) { avg += Number(t.best) || 0; });
       avg = worked.length ? Math.round(avg / worked.length) : 0;
+      /*  941: sayi ve ortani server verir - BUTUN tehvil verilmis cehdler (muellimin «Bütün dövr»u
+          ile eyni).  Evvel cari tapsiriq siyahisindan sayilirdi: «1 test · 70%», tarixcede 14 netice.  */
+      var nDone = worked.length;
+      if (d.stats && Number(d.stats.n) > 0) { nDone = Number(d.stats.n); avg = Math.round(Number(d.stats.avg) || 0); }
 
       /* Dovamlilik: bugun/dunen bir sey yazilmayibsa server 0 qaytarir -
          "3 gundur ardıcılsan" kimi yalan motivasiya olmasin. 2-den az
@@ -624,9 +628,9 @@
           '<div class="nt-a"><button class="btn sm go" id="ntGo">' + (one ? "Başla" : "Bax") + "</button>" +
           '<button class="btn sm ghost" id="ntX">Sonra</button></div></div>';
       }
-      if (worked.length && !FAM) {
+      if (nDone && !FAM) {
         h += '<div class="stiles">' +
-          '<div class="st a"><b>' + worked.length +
+          '<div class="st a"><b>' + nDone +
             "</b><span>işlənmiş test</span></div>" +
           '<div class="st b"><b>' + avg + "%</b><span>ortalama</span></div>" +
           '<button class="st c" id="btnMyRes"><b>' + ic("cup") + "</b>" +
@@ -733,8 +737,11 @@
           ? '<div class="card pad0">' + asgOpen.map(function (t) {
               return testRow(t, true);
             }).join("") + "</div>"
+          //  941: yazili tapsiriq aciqdirsa «Hamısı işlənib» yalan olardi - testler ucun deyirik
           : '<div class="card pad0"><div class="empty"><div class="ic">' + ic("check") +
-            "</div><b>Hamısı işlənib</b>Yeni tapşırıq gələndə burada görünəcək.</div></div>") +
+            "</div><b>" + (hwOpen && hwOpen.length ? "Testlərin hamısı işlənib" : "Hamısı işlənib") + "</b>" +
+            (hwOpen && hwOpen.length ? "Yuxarıdakı yazılı tapşırığı da unutma."
+                                     : "Yeni tapşırıq gələndə burada görünəcək.") + "</div></div>") +
           (asgDone.length
             ? '<details class="more" id="doneBox"' + (asgDone.length <= 3 ? " open" : "") +
               ' style="margin-top:10px"><summary>İşlənmiş <span class="fn">' + asgDone.length +
@@ -2070,10 +2077,13 @@
     });
   }
   function drawMistDone() {
-    //  210: movzu secilibse ve HAMISI duzdurse - «temizləndi» hissi
+    //  210: movzu secilibse ve HAMISI duzdurse - ugur hissi.  941: «Mövzu təmizləndi» YOX -
+    //  movzuda daha cox sual (ve defterde basqa sehvler) qala biler, duzler de bir hefteden
+    //  sonra yeniden yoxlanir.  Yalniz bu mesqin sehvleri duzeldi.
     var temiz = MQ.tname && !MQ.bad && MQ.ok;
     show('<div class="card" style="text-align:center">' +
-        "<h1>" + (temiz ? esc(MQ.tname) + " təmizləndi ✅" : "Məşq bitdi 🎯") + "</h1>" +
+        "<h1>" + (temiz ? "Səhvlər düzəldi ✅" : "Məşq bitdi 🎯") + "</h1>" +
+        (temiz ? '<p class="note" style="margin:0 0 4px">' + esc(MQ.tname) + "</p>" : "") +
         '<p class="note">' + MQ.ok + " düz · " + MQ.bad + " səhv. " +
           (MQ.bad ? "Səhvlər sabah yenə gələcək." : "Düz cavablar bir həftə sonra bir də yoxlanacaq.") + "</p>" +
         '<button class="btn go wide" id="btnMHome" style="margin-top:12px">Testlərə qayıt</button>' +

@@ -162,6 +162,10 @@ select * from (values
     (select exists (select 1 from f where proname='rpc_plan_test_done' and def like '%ders_tag%'))),
  ('929 generator: çox sinif süzgəci (levels) qayıdır',
     (select exists (select 1 from f where proname='generate_pick' and def like '%929: sinif suzgeci%'))),
+ ('941 sayğaclar: şagird «işlənmiş test», müəllim kartında bütün yazılı tapşırıqlar, valideyn ilkin',
+    (select exists (select 1 from f where proname='rpc_student_homework')
+        and exists (select 1 from f where proname='rpc_student_tests' and def like '%941:%')
+        and exists (select 1 from f where proname='rpc_parent_home' and def like '%941:%'))),
  ('940 variantlar qarışdırılır: gündəlik, səhv dəftəri, mövzu/dərs məşqi, vərəq',
     (select count(*) = 5 from f where proname in ('rpc_student_daily', 'rpc_student_mistakes', 'rpc_student_practice_next',
                                                   'rpc_student_mesq_next', 'rpc_test_preview') and def like '%940:%')),

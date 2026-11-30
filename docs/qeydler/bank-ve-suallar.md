@@ -767,3 +767,23 @@ gündəlik 5 sual, səhv dəftəri, mövzu məşqi, dərs məşqi və müəllimi
 - **Bank üçün qeyd:** sualın özündə düz cavabın yeri hələ də 1-cidir — qarışdırma ekran səviyyəsindədir. Yeni yol
   əlavə olunanda (variant verən RPC) eyni qayda tətbiq edilməlidir; `canli_yoxla.sql` → «940».
 - **Canlıda:** `940_variant_qarisdir.sql`, sonra `05_grants.sql`.
+
+## db/941 — 30.11 rəylərindən sayğac və mətn düzəlişləri
+
+Rəyçilərin (GPT, Claude) iddiaları kodda bir-bir yoxlandı; təsdiqlənənlər:
+- **Şagird ana ekranı** «1 işlənmiş test · 70%» yazırdı, tarixçədə 14 nəticə vardı — rəqəm cari tapşırıq siyahısından
+  sayılırdı. İndi `rpc_student_tests.stats` — bütün təhvil verilmiş cəhdlər; müəllim kartındakı «Bütün dövr» ilə eyni
+  (nümunədə yoxlandı: müəllim 14 / 69%, şagird 14 / 69%).
+- **Müəllim kartı** «Gözləyən tapşırıq yoxdur» deyirdi, şagirddə yazılı tapşırıq gözləyirdi — kart qrupun yalnız ən son
+  yazılı tapşırığına baxırdı (`rpc_lesson_prep.hw`, limit 1). İndi `rpc_student_homework` — şagird/valideyn ilə eyni süzgəc.
+- **Valideyn zəif mövzuları:** 3 cavablıq «0%» əsaslı nəticəni sıxışdırırdı, «ilkin» işarəsi yox idi. İndi `firm`, `last_at`;
+  ekranda «3 cavab · ilkin nəticə · son yoxlama 29 okt», əsaslılar əvvəl.
+- **Müəllim → Mövzular:** zəif bölmədə ilkin nəticələr əsaslıların arxasında («Növbəti addım» qaydası).
+- **Şagird:** «Mövzu təmizləndi ✅» → «Səhvlər düzəldi ✅» (mövzuda daha çox sual, dəftərdə başqa səhv qala bilər);
+  açıq yazılı tapşırıq varkən «Hamısı işlənib» → «Testlərin hamısı işlənib · Yuxarıdakı yazılı tapşırığı da unutma».
+- **Təsdiqlənməyən / qərar:** «Növbəti addım 3 suallıq nəticəni seçir» — yalnız 60%-dən aşağı mövzu zəifdir; Statistika
+  60%-dən yuxarı idi, tövsiyə «ilkin nəticə» işarəsi ilə gəlir — qayda düzdür. «Səhv cavabda düz variant yaşıl deyil» —
+  səhv dəftəri/gündəlik/məşqdə **qəsdən** (db/129, 210: şagird sabah cavabı xatırlamasın, həll etsin); izah göstərilir.
+  Dəyişmək istifadəçinin qərarıdır.
+- **Test:** `smoke_reyler_sayqaclar.sql` (941-siz bazada yıxılır). Canlıda: `941_reyler_sayqaclar.sql`, sonra `05_grants.sql`.
+  Ekran kodu köhnə bazaya dözür (yeni sahə yoxdursa köhnə hesab).

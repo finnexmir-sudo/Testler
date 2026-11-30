@@ -6683,11 +6683,17 @@
   function loadStuPend(sid, cid, sname, live) {
     Promise.all([
       sb.rpc("rpc_lesson_prep", { p_class_id: cid }),
-      sb.rpc("rpc_class_assignments", { p_class_id: cid }).catch(function () { return null; })
+      sb.rpc("rpc_class_assignments", { p_class_id: cid }).catch(function () { return null; }),
+      //  941: sagirdin BUTUN aciq yazili tapsiriqlari - sagird/valideyn ile eyni suzgec.
+      //  Evvel yalniz qrupun EN SON tapsirigina baxilirdi: kohne/ferdi tapsiriq gorunmurdu.
+      sb.rpc("rpc_student_homework", { p_student_id: sid }).catch(function () { return null; })
     ]).then(function (rr) {
       var box = $("stuPend");
       if (!live() || !box) return;
       var d = rr[0] || {}, hw = d.hw || null, und = hw ? (hw.undone || []) : [];
+      var hwAll = Array.isArray(rr[2]) ? rr[2] : null;
+      var hwOpen = hwAll ? hwAll.filter(function (x) { return !x.done; })
+                         : (hw && und.indexOf(sname) >= 0 ? [hw] : []);
       var mine = (d.pending || []).filter(function (x) { return x.student_id === sid; })[0];
       var url = (window.CFG && window.CFG.STUDENT_URL) || "";
       var rows = [], msgs = [];
@@ -6696,10 +6702,10 @@
         rows.push('<div class="stpr"><div class="g"><b>' + esc(ad) + "</b><i>" + esc(alt) + "</i></div>" +
           '<button type="button" class="btn sm ghost" data-sp="' + (msgs.length - 1) + '">Mesajı kopyala</button></div>');
       }
-      if (hw && und.indexOf(sname) >= 0) {
-        add("Yazılı tapşırığı etməyib", "«" + String(hw.body || "").replace(/\s+/g, " ").trim().slice(0, 70) + "»" +
-          (hw.due ? " · son tarix " + hwDay(hw.due) : ""), hwMsgText(sname, hw, url));
-      }
+      hwOpen.forEach(function (x) {
+        add("Yazılı tapşırığı etməyib", "«" + String(x.body || "").replace(/\s+/g, " ").trim().slice(0, 70) + "»" +
+          (x.due ? " · son tarix " + hwDay(x.due) : ""), hwMsgText(sname, x, url));
+      });
       if (mine) {
         var n = Number(mine.n) || 1;
         var basl = pendTitles((rr[1] || {}).items, n, sid);
@@ -6707,7 +6713,7 @@
       }
       //  23.10: basliq kartin ozundedir (Xulase «Gözləyən tapşırıqlar»); bos hal da yazilir
       //  26.10: setirde say - yazili (1) + gozleyen testler (N); #/ht ile eyni menbe
-      var pN = (hw && und.indexOf(sname) >= 0 ? 1 : 0) + (mine ? Number(mine.n) || 1 : 0);
+      var pN = hwOpen.length + (mine ? Number(mine.n) || 1 : 0);
       if ($("stuPendN")) $("stuPendN").textContent = pN ? "· " + pN : "· yoxdur";
       if (!rows.length) {
         box.innerHTML = '<p class="gkok" id="stuPendOk">' + ic("check") + "Gözləyən tapşırıq yoxdur.</p>";
@@ -7104,8 +7110,9 @@
         var box = $("topicBox");
         if (!box) return;
         function inSub(t) { return !TSUB || (t.subject_slug || t.subject) === TSUB; }
+        //  941: az cavabli (ilkin) movzu esasli neticenin ARXASINDA - «Növbəti addım» ile eyni qayda
         var sure = tsure.filter(inSub).slice().sort(function (a, b) {
-          return Number(a.ratio) - Number(b.ratio); });
+          return (ilkinMi(a, r) ? 1 : 0) - (ilkinMi(b, r) ? 1 : 0) || Number(a.ratio) - Number(b.ratio); });
         var low  = tlow.filter(inSub);
         var need = sure.filter(function (t) { return Number(t.ratio) < 80; });
         var good = sure.filter(function (t) { return Number(t.ratio) >= 80; });
