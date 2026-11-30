@@ -6753,7 +6753,9 @@
       /*  YENI (23.10, sagird sehifesi): reqemler Xulase sekmesinin basina kecdi.  Esas reqem
           «son 30 gun» - valideyn metni ve valideyn paneli ile EYNI menbe (velSay); butun dovr
           kicik setirde qalir.  Abunesizde (r.since) ve ya 30 gunde test yoxdursa kohne setir.  */
-      var v30 = YENI ? velSay(r) : null;
+      //  30.11: kohne ekran (?yeni=0) da v30-dan oxuyur - null idi, sagird hesabati ACILMIRDI
+      //  («Cannot read properties of null (reading 'dovr')»).  velSay temiz hesabdir - her iki ekranda.
+      var v30 = velSay(r);
       var trH = tri ? '<span class="rtr ' + (tri.d >= 0 ? "up" : "dn") + '"><b>' +
           (tri.d > 0 ? "↗ +" + tri.d : (tri.d < 0 ? "↘ −" + Math.abs(tri.d) : "→ 0")) + " bənd</b>" +
           trendSoz(tri) + "</span>" : "";
