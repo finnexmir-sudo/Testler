@@ -54,10 +54,11 @@ with sync_playwright() as pw:
             one=True)["id"]
     q("insert into public.test_questions (test_id, question_id, ord)"
       " select %s, question_id, ord from public.test_questions where test_id=%s", (tid, src["id"]))
-    pa.goto(PANEL + "#/t/" + str(tid)); pa.reload()
+    #  08.10: «Həmkarına göndər» test sehifesinden PROFILE kocdu (#/me) - teste aid deyildi
+    pa.goto(PANEL + "#/me"); pa.reload()
     pa.wait_for_selector("#btnHemkar", timeout=20000)
     pa.click("#btnHemkar")
-    pa.wait_for_selector(".hmtxt", timeout=20000)
+    pa.wait_for_selector(".hmtxt", state="attached", timeout=20000)   #  08.10: metn bukulu «Mətn» bolmesindedir, WhatsApp ozu acilir
     metn = pa.input_value(".hmtxt")
     kod = q("select ref_code from public.profiles where id=%s", (acc["own"],), one=True)["ref_code"]
     ok(bool(kod), "muellime tovsiye kodu verildi", kod)

@@ -40,6 +40,12 @@ def db(sql, args=None, one=False):
         if cur.description:
             return cur.fetchone() if one else cur.fetchall()
 
+#  db/214 («Dostuna at») HELE QOSULMAYIB - istifadeci qerari (18.09): «heleki saxlayaq».  run.sh-da
+#  ve canlida yoxdur.  Cedvel yoxdursa test ATLANIR (yixilmir); qosulanda ozu isleyecek.
+if not db("select to_regclass('public.shares') is not null ok", one=True)["ok"]:
+    print("ATLANDI: db/214 (public.shares) qosulmayib - funksiya saxlanilib, canlida yoxdur")
+    raise SystemExit(0)
+
 db("""
 delete from public.shares;      delete from public.daily_packs;
 delete from public.mistakes;    delete from public.question_reports;
