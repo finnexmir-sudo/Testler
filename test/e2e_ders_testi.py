@@ -149,9 +149,18 @@ with sync_playwright() as pw:
                (pid, ders_id), one=True)["id"]
         #  903: iki ayri dugme - dersin sirasinda (data-sc=ders, yalniz hazir ders)
         #  ve fesil basliginda (data-sc=fesil).  Hansini basmaq muellimin secimidir.
-        b = p.locator('[data-plmk="%s"][data-sc="%s"]' % (it, sc))
-        if not b.count():
-            yox(False, "%s: «test yig» duymesi yoxdur" % ad); return None
+        if sc == "ders":
+            #  08.10: setirde «test yığ» YOXDUR - hazir kecilmis dersde secim qutusu (data-plsel),
+            #  secilende planin kuncunde «Test yığ» (data-plsgo); tek ders -> dersin oz testi
+            ck = p.locator('[data-plsel][value="%s"]' % it)
+            if not ck.count():
+                yox(False, "%s: «test yig» duymesi yoxdur (secim qutusu)" % ad); return None
+            ck.first.check(); p.wait_for_selector("[data-plsgo]", timeout=8000)
+            b = p.locator("[data-plsgo]")
+        else:
+            b = p.locator('[data-plmk="%s"][data-sc="%s"]' % (it, sc))
+            if not b.count():
+                yox(False, "%s: «test yig» duymesi yoxdur" % ad); return None
         #  «test yig» derhal yigmir - TESDIQ qutusu acir (planOfferLate),
         #  sual sayi orada 10 gelir.  Ikinci duyme: data-pltest.
         b.first.click()
