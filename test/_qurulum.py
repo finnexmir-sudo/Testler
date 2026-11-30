@@ -62,15 +62,24 @@ def sagird_formu(pg, t=15000):
 
 
 def ac_bolmeler(pg):
-    """Test yiğ ekraninda «Əlavə seçimlər» (#gMore) ve «Mövzu» (#gTopD) bolmeleri bukulu gelir
+    """Test yiğ ekraninda «Əlavə seçimlər» (#gMore), «Mövzu» (#gTopD) ve vereqde «Digər əməliyyatlar» (#pMore) bukulu gelir
     («növbəti işi asanlaşdır»).  Kohne testler #gPool, #gCnt, #gTop-u birbasa gorunen gozleyir -
     bolme ekrana gelen kimi BIR DEFE acilir (yeniden cizilende yenisi de acilir).
     Sehife yaranan kimi, naviqasiyadan ONCE cagirilir."""
     pg.add_init_script("""(() => {
-      const ids = ['gMore', 'gTopD'];
+      const ids = ['gMore', 'gTopD', 'pMore'];
       const f = () => ids.forEach(id => {
         const d = document.getElementById(id);
         if (d && !d.open && !d.dataset.e2e) { d.open = true; d.dataset.e2e = '1'; }
       });
       new MutationObserver(f).observe(document, { childList: true, subtree: true });
     })()""")
+
+
+def gen_sinif(pg, kod, t=15000):
+    """Test yığ: sinif secilmeyibse test YIGILMIR (#btnMake sonukdur) - kohne testler yalniz
+    fenni secirdi.  Sinif cipini sec ve duymenin acilmasini gozle."""
+    pg.wait_for_selector('#gLevs .chip[data-l="%s"]' % kod, timeout=t)
+    if "on" not in (pg.locator('#gLevs .chip[data-l="%s"]' % kod).get_attribute("class") or ""):
+        pg.click('#gLevs .chip[data-l="%s"]' % kod)
+    pg.wait_for_function("() => { const b = document.getElementById('btnMake'); return b && !b.disabled; }", timeout=t)

@@ -4,7 +4,7 @@
 import os, time, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
-from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu, ac_bolmeler
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu, ac_bolmeler, gen_sinif
 
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 BASE = "http://127.0.0.1:8010/"; PANEL = BASE + "muellim/index.html?yeni=0"
@@ -50,7 +50,8 @@ with sync_playwright() as p:
         t.goto(PANEL + "#/gs"); t.wait_for_selector("#groups .gcard", timeout=15000); t.wait_for_timeout(300)
         t.evaluate("location.hash = '#/gen'"); t.wait_for_selector("#gsub", timeout=15000)
         t.wait_for_function("[...document.querySelectorAll('#gsub option')].some(o => o.value === 'riyaziyyat')", timeout=20000)
-        t.select_option("#gsub", "riyaziyyat"); t.wait_for_timeout(900); t.fill("#gCnt", "5"); t.fill("#gTitle", title)
+        t.select_option("#gsub", "riyaziyyat"); t.wait_for_timeout(900); gen_sinif(t, "3")
+        t.fill("#gCnt", "5"); t.fill("#gTitle", title)
         t.click("#btnMake"); t.wait_for_selector(".paper", state="attached", timeout=20000); t.evaluate("var f=document.getElementById('qFold'); if(f) f.open=true"); t.wait_for_timeout(300)
         return db("select id::text i from public.tests where owner_type='educator' order by created_at desc limit 1", one=True)["i"]
 
@@ -78,7 +79,8 @@ with sync_playwright() as p:
     t.locator("#aList .tgo").first.click(); t.wait_for_selector("#btnTDel", timeout=15000)
     ok("vurma" in t.inner_text("h1"), "kecid dogru testin vereqini acir")
     #  194: geri HARADAN gelibse ora - Tapsiriqlardan gelmisik, «Test yig»a yox
-    ok("Geri" in t.inner_text("#btnBack"), "geri duymesi «Geri» yazir", t.inner_text("#btnBack"))
+    #  yeni ekranda «Geri», kohne ekranda (?yeni=0) GELDIYI ekranin adi (backLabel) - ikisi de dogrudur
+    ok(any(w in t.inner_text("#btnBack") for w in ("Geri", "Tapşırıqlar")), "geri duymesi «Geri» / «Tapşırıqlar» yazir", t.inner_text("#btnBack"))
     t.evaluate("window.scrollTo(0,0)"); t.wait_for_timeout(200); t.screenshot(path=SHOT + "/geri_vereq.png")
     t.click("#btnBack"); t.wait_for_selector("#hwText", timeout=15000)
     ok(t.url.find("#/a/") >= 0, "geri Tapsiriqlar ekranina qaytardi")
@@ -90,7 +92,7 @@ with sync_playwright() as p:
     t.click("#btnBack"); t.wait_for_selector("#groups .gcard", timeout=15000)
     ok(t.url.endswith("#/") or t.url.endswith("index.html") or "#/" in t.url, "qrupdan geri - Icmal")
     t.evaluate("location.hash = '#/t/%s'" % t1); t.wait_for_selector("#btnTDel", timeout=15000)
-    ok("Geri" in t.inner_text("#btnBack"), "Icmaldan birbasa vereqe: geri «Geri»", t.inner_text("#btnBack"))
+    ok(any(w in t.inner_text("#btnBack") for w in ("Geri", "Qruplar", "Test yığ")), "Icmaldan birbasa vereqe: geri «Geri» / gelinen ekran", t.inner_text("#btnBack"))
 
     print("C · Sil")
     t.once("dialog", lambda d: d.accept())

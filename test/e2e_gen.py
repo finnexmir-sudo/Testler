@@ -8,7 +8,7 @@ sual formasinda ise hamisi qalir (ilk suali yazmaq ucun).
 import sys, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
-from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu, ac_bolmeler
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu, ac_bolmeler, gen_sinif
 
 PANEL   = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
 #  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
@@ -168,6 +168,7 @@ with sync_playwright() as pw:
     pg.wait_for_selector("#gPool .seg.on", timeout=4000)
     ok("abunə paketinə daxildir" in pg.inner_text("#main"),
        "platforma secilende abune xeberdarligi cixir")
+    gen_sinif(pg, "4")   #  sinif secilmeyibse duyme sonukdur - qayda (genNeedLev)
     pg.click("#btnMake"); pg.wait_for_timeout(900)
     ok(pg.inner_text("#gErr").strip() != "" or "yalnız" in pg.inner_text("#gPrev"),
        "abunesiz platforma testi yigilmir - acıq mesaj",
@@ -178,6 +179,7 @@ with sync_playwright() as pw:
     print("D · Öz hovuzundan test yığılır")
     pg.locator("#gPool .seg", has_text="Öz suallarım").click()
     pg.wait_for_timeout(400)
+    gen_sinif(pg, "4")
     pg.fill("#gCnt", "8"); pg.wait_for_timeout(700)
     pg.fill("#gTitle", "Sınaq — öz suallarım")
     pg.click("#btnMake")
@@ -193,23 +195,16 @@ with sync_playwright() as pw:
     #  Qrupsuz yigilan test veraqda qalirdi - teyinat karti asagida idi
     #  (bir muellim 16 gun test gondere bilmedi).  Indi ust setirde
     #  «Qrupa ver» var ve teze testde ekran ozu ora sürüşür.
-    row = pg.inner_text(".prnrow")
-    ok(row.strip().startswith("Qrupa ver"), "«Qrupa ver» duymesi setirde birincidir",
-       row.replace("\n", " · ")[:60])
+    #  26.10: «Qrupa ver» duymesi (.prnrow) QESDEN cixarildi - tapsiriq formasi suallardan derhal sonradir
     ok(pg.locator("#pAsgH").count() == 1, "«Qrupa teyin et» basligi lovberlidir")
-    ok("Test hazırdır. İndi onu qrupa verin" in pg.inner_text("#main"),
+    #  26.10: mesaj «Suallara baxın, sonra aşağıda qrupa verin» - ekran suallarin ustunde qalir
+    ok("Test hazırdır" in pg.inner_text("#main") and "qrupa verin" in pg.inner_text("#main"),
        "teze testde yonlendirici mesaj var")
-    pg.wait_for_timeout(900)
-    ok(pg.evaluate("() => { var r = document.getElementById('pAsgH')"
-                   ".getBoundingClientRect(); return r.top >= -5 && r.top < innerHeight; }"),
-       "ekran ozu teyinat kartina sürüşüb")
     pg.reload(); pg.wait_for_selector("#pAsgH", timeout=8000)
-    ok("Test hazırdır. İndi onu qrupa verin" not in pg.inner_text("#main"),
+    ok("Test hazırdır" not in pg.inner_text("#main"),
        "mesaj bir defelikdir - ikinci acilisda cixmir")
-    pg.click("#btnGoAsg"); pg.wait_for_timeout(900)
-    ok(pg.evaluate("() => { var r = document.getElementById('pAsgH')"
-                   ".getBoundingClientRect(); return r.top >= -5 && r.top < innerHeight; }"),
-       "duyme basilanda teyinat kartina aparir")
+    #  26.10: #btnGoAsg yoxdur (yuxarida bax) - forma vereqin icindedir
+    ok(pg.locator("#btnGoAsg").count() == 0 and pg.locator("#pAsgH").count() == 1, "tapsiriq formasi vereqdedir, ayrica duyme yoxdur")
     TID = db("select id::text i from public.tests where owner_type='educator'",
              one=True)["i"]
     ok(db("select count(*) n from public.test_questions where test_id=%s",
@@ -265,7 +260,8 @@ with sync_playwright() as pw:
     import datetime as _dt
     bugun = _dt.date.today().strftime("%d.%m.%Y")
     ok(bugun in foot, "su nisaninda tam tarix var", foot)
-    pg.click("#btnPrnK")
+    #  «Açarla çap» ayrica duyme deyil - capin AYARIDIR (#prnK, 23.09)
+    pg.check("#prnK"); pg.click("#btnPrn")
     ok(pg.locator("#printBox .ppk").count() == 1, "acarli variantda acar sehifesi var")
     ok("şagirdlərə paylanmır" in pg.evaluate("document.querySelector('#printBox .ppkn').textContent"),
        "acar sehifesinde paylanmama qeydi var")
@@ -515,9 +511,11 @@ with sync_playwright() as pw:
     pg.click("#btnMake")
     pg.wait_for_selector(".paper", state="attached", timeout=8000); pg.evaluate("var f=document.getElementById('qFold'); if(f) f.open=true")
     NID = pg.url.split("/t/")[1]
-    ok(bool(db("select 1 ok from public.assignments "
-               "where test_id = %s and class_id = %s", (NID, GID), one=True)),
-       "yigan kimi tapsiriq da verildi")
+    #  26.10: yigan kimi tapsiriq VERILMIR - vereqde alici evvelceden secilir, muellim yoxlayib
+    #  ozu tesdiqleyir («Test hazırdır, hələ verilməyib ...»).  Bazada da hele tapsiriq yoxdur.
+    ok("hələ verilməyib" in pg.inner_text("#main") and not db("select 1 ok from public.assignments "
+               "where test_id = %s and class_id = %s", (NID, GID), one=True),
+       "yigan kimi tapsiriq verilmir - alici vereqde secilib, tesdiq gozleyir")
 
     #  ikinci qrup: nisan + sexsi testin gizlenmesi
     db("""insert into public.classes (id, account_id, teacher_id, kind, name, join_code)
@@ -560,8 +558,10 @@ with sync_playwright() as pw:
     sinif_sec("4", 2)
     ok(pg.locator("#gLevs .chip.on").count() == 2, "iki sinif secili qalir",
        pg.locator("#gLevs .chip.on").all_inner_texts())
-    ok("Çətinlik" in pg.inner_text("#main"), "cetinlik nisanlarinin basligi var")
-    ok("bərabər paylanır" in pg.inner_text("#main"),
+    #  937: «Çətinlik» suzgeci «Səviyyə» (Qarışıq / Daha asan / Daha çətin) oldu
+    ok("Səviyyə" in pg.inner_text("#main"), "seviyye secimi var (937)")
+    #  23.10: «bərabər» DEYIL - movzular arasinda novbe ile
+    ok("növbə ilə götürülür" in pg.inner_text("#main"),
        "paylama qaydasi ekranda yazilir")
     #  iki sinif secilende movzu nisanlari CIXMIR - siyahi ikiqat olardi
     ok(pg.locator("#gTop").count() == 0, "iki sinifde movzu nisanlari cixmir")
@@ -695,6 +695,7 @@ with sync_playwright() as pw:
 
     pg.select_option("#gsub", "riyaziyyat")
     pg.wait_for_selector("#gsub", timeout=8000); pg.wait_for_timeout(400)
+    gen_sinif(pg, "4")
     pg.fill("#gCnt", "6"); pg.fill("#gTitle", "Tapsiriqdan yigilan test")
     pg.wait_for_function(
         "document.querySelector('#gPrev') && "
@@ -732,6 +733,7 @@ with sync_playwright() as pw:
         timeout=8000)
     pg.select_option("#gsub", "riyaziyyat")
     pg.wait_for_selector("#gsub", timeout=8000); pg.wait_for_timeout(500)
+    gen_sinif(pg, "2")   #  fenn secilende sinif secimi sifirlanir - sinif fennden SONRA
     pg.fill("#gCnt", "5"); pg.fill("#gTitle", "Ikinci sinif tekrari")
     pg.wait_for_function(
         "document.querySelector('#gPrev') && "

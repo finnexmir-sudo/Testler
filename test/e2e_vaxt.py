@@ -7,7 +7,7 @@ Sekiller: /tmp/claude-0/vaxt/*.png
 import os, time, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
-from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu, ac_bolmeler
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu, ac_bolmeler, gen_sinif
 
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 BASE = "http://127.0.0.1:8010/"
@@ -63,7 +63,8 @@ with sync_playwright() as p:
     t.fill("#sname", "Aysu Məmmədova"); t.click("#btnStu"); t.wait_for_selector(".stu .l3 .code", timeout=15000)
     code = db("select login_code c from public.students limit 1", one=True)["c"]
     t.goto(PANEL + "#/gen"); t.wait_for_selector("#gsub", timeout=15000); t.wait_for_timeout(600)
-    t.select_option("#gsub", "riyaziyyat"); t.wait_for_timeout(900); t.fill("#gCnt", "5"); t.wait_for_timeout(400)
+    t.select_option("#gsub", "riyaziyyat"); t.wait_for_timeout(900); gen_sinif(t, "3")
+    t.fill("#gCnt", "5"); t.wait_for_timeout(400)
     t.click("#btnMake"); t.wait_for_selector(".paper", state="attached", timeout=20000); t.evaluate("var f=document.getElementById('qFold'); if(f) f.open=true")
     ok(t.locator("#pLim").count() == 1, "vereqde vaxt limiti secimi var")
     ok("vaxtsız" in t.inner_text("#pLim summary"), "susmaya gore vaxtsiz")
