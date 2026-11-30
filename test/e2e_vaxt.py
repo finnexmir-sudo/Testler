@@ -7,7 +7,7 @@ Sekiller: /tmp/claude-0/vaxt/*.png
 import os, time, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
-from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu, ac_bolmeler
 
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 BASE = "http://127.0.0.1:8010/"
@@ -38,6 +38,7 @@ delete from public.profiles; delete from auth.users;""")
 
 def page(ctx, w, h):
     pg = ctx.new_page(); pg.set_viewport_size({"width": w, "height": h})
+    ac_bolmeler(pg)   #  Test yığ: bukulu bolmeler acilsin (kohne test)
     pg.route("**/config.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=CFG))
     pg.route(BLOCK, lambda r: (fails.append("XARICI SORGU: " + r.request.url), r.abort()))
     pg.on("pageerror", lambda e: fails.append("JS xetasi: " + str(e)))

@@ -8,7 +8,7 @@ sual formasinda ise hamisi qalir (ilk suali yazmaq ucun).
 import sys, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
-from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu, ac_bolmeler
 
 PANEL   = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
 #  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
@@ -58,6 +58,7 @@ with sync_playwright() as pw:
 
     def new_page():
         pg = ctx.new_page()
+        ac_bolmeler(pg)   #  Test yığ: bukulu bolmeler acilsin (kohne test)
         pg.route("**/config.js*", lambda r: r.fulfill(
             status=200, content_type="application/javascript", body=TEST_CFG))
         pg.on("pageerror", lambda e: fails.append("JS xetasi: " + str(e)))

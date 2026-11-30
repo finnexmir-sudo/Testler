@@ -59,3 +59,18 @@ def sagird_formu(pg, t=15000):
     except Exception:
         pg.click("#btnStuOpen")
         pg.wait_for_selector("#sname", state="visible", timeout=t)
+
+
+def ac_bolmeler(pg):
+    """Test yiğ ekraninda «Əlavə seçimlər» (#gMore) ve «Mövzu» (#gTopD) bolmeleri bukulu gelir
+    («növbəti işi asanlaşdır»).  Kohne testler #gPool, #gCnt, #gTop-u birbasa gorunen gozleyir -
+    bolme ekrana gelen kimi BIR DEFE acilir (yeniden cizilende yenisi de acilir).
+    Sehife yaranan kimi, naviqasiyadan ONCE cagirilir."""
+    pg.add_init_script("""(() => {
+      const ids = ['gMore', 'gTopD'];
+      const f = () => ids.forEach(id => {
+        const d = document.getElementById(id);
+        if (d && !d.open && !d.dataset.e2e) { d.open = true; d.dataset.e2e = '1'; }
+      });
+      new MutationObserver(f).observe(document, { childList: true, subtree: true });
+    })()""")

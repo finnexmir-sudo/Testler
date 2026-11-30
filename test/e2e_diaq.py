@@ -8,7 +8,7 @@ sagird: nisan, yazir (1-ci fesil sehv), oz xeritesi; muellim: xerite
 import datetime, time, os
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
-from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu, ac_bolmeler
 
 PANEL   = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
 #  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
@@ -49,6 +49,7 @@ ACC = "Diaq hesabi %d" % int(time.time())
 
 def page(ctx, w, h):
     pg = ctx.new_page(); pg.set_viewport_size({"width": w, "height": h})
+    ac_bolmeler(pg)   #  Test yığ: bukulu bolmeler acilsin (kohne test)
     pg.route("**/config.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=TEST_CFG))
     pg.on("pageerror", lambda e: fails.append("JS xetasi: " + str(e)))
     pg.route(BLOCK, lambda r: (fails.append("XARICI SORGU: " + r.request.url), r.abort()))

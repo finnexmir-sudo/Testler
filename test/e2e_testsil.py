@@ -4,7 +4,7 @@
 import os, time, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
-from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu
+from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu, ac_bolmeler
 
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 BASE = "http://127.0.0.1:8010/"; PANEL = BASE + "muellim/index.html?yeni=0"
@@ -31,6 +31,7 @@ with sync_playwright() as p:
     br = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
     ctx = br.new_context()
     t = ctx.new_page(); t.set_viewport_size({"width": 430, "height": 1000})
+    ac_bolmeler(t)   #  Test yığ: bukulu bolmeler acilsin (kohne test)
     t.route("**/config.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=CFG))
     t.on("pageerror", lambda e: fails.append("JS xetasi: " + str(e)))
     t.goto(PANEL); t.wait_for_selector("#btnAuth", timeout=15000)
