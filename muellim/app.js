@@ -13659,6 +13659,8 @@
     if (m[0] === "n") return screenNotif();
     if (m[0] === "q" && m[1]) return screenQuestion(m[1]);
     if (m[0] === "s" && m[1] && m[2]) return screenStudent(m[1], m[2]);
+    //  girisli muellim «Hesab yarat» linki ile geldi - #/qeyd tarixcede qalmasin (geri ilismesin)
+    if (m[0] === "qeyd") { try { history.replaceState(null, "", location.pathname + location.search + "#/"); } catch (e) {} }
     screenHome();
   }
 
@@ -13782,7 +13784,8 @@
     }
     //  136: "Muellim kimi bax" - sessiyasiz da acilir
     if (!sb.session() && /^#\/demo\b/.test(location.hash || "")) { screenDemo(); return; }
-    if (!sb.session()) { screenAuth("in"); return; }
+    //  30.11 (rey): ana sehifedeki «Hesab yarat» #/qeyd ile gelir - giris yox, QEYDIYYAT formasi acilsin
+    if (!sb.session()) { screenAuth(/^#\/qeyd\b/.test(location.hash || "") ? "up" : "in"); return; }
 
     show('<div class="card"><div class="skel">Yüklənir…</div></div>');
     refreshContext().then(function () {

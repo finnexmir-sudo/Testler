@@ -2139,8 +2139,8 @@
         var h = '<div class="card tight">' +
             "<h1>" + esc(S.test ? S.test.title : "Lövhə") + "</h1>" +
             '<p class="muted" style="margin:6px 0 0">' +
-              (CLS ? esc(CLS.name) + " qrupundan " : "") +
-              "bu testi işləyənlər</p></div>";
+              //  30.11: «şənbə qrupu qrupundan» - qrup adinin sonuna sekilci qosmuruq
+              (CLS ? "Qrup: " + esc(CLS.name) + " · bu testi işləyənlər" : "Bu testi işləyənlər") + "</p></div>";
         //  6 neferden az yazibsa siralama yoxdur: kicik qrupda sonuncu
         //  olmaq kederlendirir (UX auditi).  Yalniz oz neticesi gorunur.
         var few = rows && rows.length > 0 && rows.length < 6;
