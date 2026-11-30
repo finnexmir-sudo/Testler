@@ -73,7 +73,7 @@ with sync_playwright() as pw:
     pg.goto(ROOT + "index.html"); pg.wait_for_selector(".doors", timeout=15000)
     links = pg.locator(".doors a").evaluate_all("els => els.map(e => e.getAttribute('href'))")
     ok(links == ["muellim/#/demo", "muellim/#/qeyd"], "iki qapi: numune + hesab yarat (qeydiyyat formasi, 30.11) - sagird/valideyn qapisi yoxdur", links)
-    ok(pg.locator("#demo").count() == 0 and pg.locator("#cta a[href='muellim/']").count() == 1,
+    ok(pg.locator("#demo").count() == 0 and pg.locator("#cta a[href='muellim/#/qeyd']").count() == 1,
        "tekrar numune bloku yoxdur, yerinde «Hesab yarat»")
 
     print("A2 · (185) Giriş ekranında nümunə keçidi")

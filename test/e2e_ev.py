@@ -153,11 +153,11 @@ with sync_playwright() as p:
     ok("bütün qrup" in pt and "son tarix" in pt and "hamısı" in pt, "kime, son tarix, «hamısı» kecidi")
     t.evaluate("document.querySelector('.prep').scrollIntoView({block:'center'})"); t.wait_for_timeout(300)
     t.screenshot(path=SHOT + "/m_bugun_hw.png")
-    #  zeng noqtesi acilisda (boot) ve Icmalda hesablanir - siqnallarla eyni qayda
-    t.reload()
-    try: t.wait_for_function("!document.getElementById('bellDot').classList.contains('hide')", timeout=15000); lit = True
-    except Exception: lit = False
-    ok(lit, "zengde noqte yanir (acilisdan sonra)")
+    #  22.09 (istifadeci): zeng = POCT QUTUSU - yalniz oxunmamis MESAJ sayir.  Siqnal (yazili tapsiriq
+    #  edilmeyib) zengi YANDIRMIR - Icmalin basinda ve «Siqnallar» ekraninda gorunur (asagida yoxlanir).
+    t.reload(); t.wait_for_selector("#bellDot", state="attached", timeout=15000); t.wait_for_timeout(1500)
+    ok(t.evaluate("document.getElementById('bellDot').classList.contains('hide')"),
+       "siqnal zengi yandirmir (zeng yalniz mesaj sayir, 22.09)")
     t.evaluate("location.hash = '#/n'"); t.wait_for_selector("#nHw", timeout=15000)
     nt = t.inner_text("#nHw")
     ok("3-cü sinif" in nt and "Səh. 40" in nt and "2/2 etməyib" in nt,

@@ -86,20 +86,15 @@ with sync_playwright() as pw:
     NIT = db("select count(*) n from public.class_plan_items", one=True)["n"]
     ok(pg.locator(".plpack").count() == 1 and "Dərs paketi" in pg.locator(".plpack").inner_text(), "plan kartinda «Dərs paketi» linki")
 
-    print("B · Paket ekranı: cədvəl, isinmə bir toxunuşla")
+    print("B · Paket ekranı: cədvəl (isinmə bağlıdır)")
     pg.locator(".plpack").click(); pg.wait_for_selector(".pktab", timeout=15000)
     ok(pg.locator(".pkr").count() == NIT, "her movzu bir setir", (pg.locator(".pkr").count(), NIT))
-    ok(pg.locator(".pkr [data-pkwarm]").count() == NIT, "her movzuda isinme duymesi")
+    #  30.09: ISINME BAGLIDIR (DERS_HAZIR = false) - rpc_pack_warm hele fesil hovuzundan yigir,
+    #  ders nisanini oxumur.  Sutun gorunmur, duyme yoxdur.  Acilanda bu hisse geri yazilacaq.
+    ok(pg.locator(".pkr [data-pkwarm]").count() == 0 and pg.locator(".pktab.nowarm").count() == 1,
+       "isinme sutunu bagli (30.09, DERS_HAZIR)")
     ok(pg.locator(".pkr [data-pkhw]").count() == 0 and pg.locator(".pkr .pkc.no").count() == NIT, "kecilmemis movzuda ev tapsirigi yoxdur")
     ok(pg.locator("#pkExam").is_disabled(), "sinaq: kecilmis movzu yoxdur - duyme bagli")
-    pg.locator(".pkr").first.locator("[data-pkwarm]").click()
-    pg.wait_for_selector("#pkMsg .ok", timeout=20000)
-    ok("İsinmə yığıldı" in pg.inner_text("#pkMsg") and "5 sual" in pg.inner_text("#pkMsg"), "isinme yigildi mesaji", pg.inner_text("#pkMsg"))
-    W = db("select i.warm_test_id::text t, (select count(*) from public.test_questions tq where tq.test_id=i.warm_test_id) n from public.class_plan_items i order by ord limit 1", one=True)
-    ok(W["t"] and W["n"] == 5, "isinme testi 5 sualla bazada", W)
-    ok(db("select count(*) n from public.assignments where test_id=%s and max_attempts=1 and closes_at < now() + interval '26 hours'", (W["t"],), one=True)["n"] == 1, "isinme 1 gune tapsirilib")
-    fr = pg.locator(".pkr").first
-    ok(fr.locator(".pkc.has").count() == 1 and "verilib" in fr.inner_text(), "setirde isinme «verilib»", fr.inner_text().replace("\n", " "))
 
     print("C · Keçildi → ev tapşırığı 10 sual; sınaq keçilmiş mövzulardan")
     pg.goto(PANEL + "#/g/" + GID); pg.reload(); pg.wait_for_selector("#gTabs", timeout=15000); pg.click("#gTabs [data-v='p']")
@@ -121,25 +116,17 @@ with sync_playwright() as pw:
     ok(pg.locator(".pkr").first.locator(".pkex").count() == 1, "movzuda «sınaq» nisani")
     ok(pg.locator("#pkExam").is_disabled() and pg.locator("#pkExamAll").count() == 1, "sinaqdan sonra gozleyen 0, «Hamısından» var")
 
-    print("D · Bu günün dərsi: növbəti mövzunun isinməsi")
-    pg.goto(PANEL + "#/g/" + GID); pg.reload(); pg.wait_for_selector("#prep", timeout=15000)
-    pg.wait_for_selector("#prepWarm", timeout=15000)
-    ok(pg.locator("#prepWarm").count() == 1, "novbeti movzuda «isinmə 5 sual» duymesi")
-    pg.click("#prepWarm"); pg.wait_for_selector("#prep a[href^='#/t/']", timeout=20000)
-    #  Metn «.warmline» blokundadir: «İsinmə · dərsdən əvvəl 5 sual ·
-    #  verilib · vərəq».  Yazan olanda «verilib» evezine faiz ve sagird
-    #  sayi cixir - ona gore ikisini de qebul edirik.
-    wl = pg.inner_text(".warmline")
-    ok(("verilib" in wl or "şagird" in wl)
-       and pg.locator(".warmline a[href^='#/t/']").count() == 1,
-       "isinme verildi, vereq linki", wl.replace("\n", " ")[:120])
+    print("D · Bu günün dərsi: isinmə bağlıdır (30.09)")
+    pg.goto(PANEL + "#/g/" + GID); pg.reload(); pg.wait_for_selector("#prep", timeout=15000); pg.wait_for_timeout(800)
+    ok(pg.locator("#prepWarm").count() == 0, "«isinmə 5 sual» duymesi yoxdur (DERS_HAZIR)")
 
-    print("E · Şagird üç tapşırığı görür")
+    print("E · Şagird tapşırıqları görür")
     sp = page(ctx, 390, 844)
     sp.goto(STUDENT); sp.wait_for_selector("#btnIn", timeout=15000)
     sp.fill("#code", CODE); sp.click("#btnIn"); sp.wait_for_selector(".test", timeout=15000)
     st = sp.inner_text("body")
-    ok(sp.locator(".test.asg").count() == 4 and "İsinmə" in st and "Rüb sınağı" in st, "isinme x2, ev tapsirigi, sinaq tapsiriqlarda", sp.locator(".test.asg").count())
+    #  isinme bagli oldugu ucun: ev tapsirigi + sinaq
+    ok(sp.locator(".test.asg").count() == 2 and "İsinmə" not in st and "Rüb sınağı" in st, "ev tapsirigi ve sinaq tapsiriqlarda", sp.locator(".test.asg").count())
 
     br.close()
 
