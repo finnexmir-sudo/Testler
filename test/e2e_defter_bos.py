@@ -103,7 +103,12 @@ with sync_playwright() as pw:
     db("update public.questions set status = 'published' where status = 'draft'")
 
     print("B · Köhnə server (tək parametrli imza) — geriyə qayıdış")
-    #  210-un yeni imzasini silib 129-un imzasini qaytaririq
+    #  210-un yeni imzasini silib 129-un imzasini qaytaririq.
+    #  30.11: CARI tərif ve huquqlar SAXLANIR, testin sonunda geri qoyulur - evvel qoyulmurdu,
+    #  sonra isleyen testler (e2e_defter ve s.) kohne funksiya ile isleyirdi (movzu setri yox,
+    #  variantlar o.ord ile).
+    SAVED = db("select pg_get_functiondef('public.rpc_student_mistakes(text, uuid, int)'::regprocedure) d", one=True)["d"]
+    SAVED_ANON = db("select has_function_privilege('anon', 'public.rpc_student_mistakes(text, uuid, int)', 'EXECUTE') a", one=True)["a"]
     db("drop function if exists public.rpc_student_mistakes(text, uuid, int)")
     db("""create or replace function public.rpc_student_mistakes(p_token text)
           returns jsonb language plpgsql stable security definer
@@ -137,6 +142,16 @@ with sync_playwright() as pw:
     ok(sp.locator(".opt").count() >= 2, "kohne serverde mesq ACILIR (geriye qayidis)",
        sp.locator(".opt").count())
     br.close()
+
+    #  cari funksiyani geri qoy (sonraki testler ucun)
+    db("drop function if exists public.rpc_student_mistakes(text)")
+    db(SAVED.replace("%", "%%"))
+    db("revoke all on function public.rpc_student_mistakes(text, uuid, int) from public")
+    db("grant execute on function public.rpc_student_mistakes(text, uuid, int) to authenticated"
+       + (", anon" if SAVED_ANON else ""))
+    ok(db("select count(*) n from pg_proc where proname = 'rpc_student_mistakes'", one=True)["n"] == 1
+       and "940:" in db("select pg_get_functiondef('public.rpc_student_mistakes(text, uuid, int)'::regprocedure) d", one=True)["d"],
+       "cari rpc_student_mistakes berpa olundu")
 
 print()
 if fails:
