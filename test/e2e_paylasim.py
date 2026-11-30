@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT   = "http://127.0.0.1:8010/"
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-SEKIL  = "/home/user/testler/assets/og.png"
+SEKIL  = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "assets", "og-v2.png")   #  sekil og-v2.png oldu (index.html og:image)
 #  WhatsApp bundan boyuk sekli onizlemede GOSTERMIR
 WA_HEDD = 300 * 1024
 
@@ -27,7 +27,7 @@ def ok(cond, label, extra=""):
     if not cond: fails.append(label)
 
 print("A · Şəkil faylı")
-ok(os.path.exists(SEKIL), "assets/og.png var")
+ok(os.path.exists(SEKIL), "assets/og-v2.png var")
 boy = os.path.getsize(SEKIL)
 ok(boy < WA_HEDD, "sekil 300 KB-dan kicikdir (WhatsApp haddi)", str(round(boy / 1024)) + " KB")
 with open(SEKIL, "rb") as f:
@@ -58,7 +58,7 @@ with sync_playwright() as pw:
         ok(d["ti"] == d["i"], ad + ": twitter:image og:image ile eynidir")
 
     #  Sekil saytdan ACILIR (yol duzgundur)
-    r = pg.request.get(ROOT + "assets/og.png")
+    r = pg.request.get(ROOT + "assets/og-v2.png")
     ok(r.status == 200, "sekil saytdan acilir", r.status)
 
     print("C · Kanonik ünvan və noindex")

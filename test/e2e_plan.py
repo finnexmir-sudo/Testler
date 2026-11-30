@@ -8,7 +8,8 @@ import sys
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
 
-PANEL  = "http://127.0.0.1:8010/muellim/index.html"
+PANEL  = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 DSN    = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 BLOCK  = "**://*.supabase.co/**"
@@ -21,10 +22,11 @@ TEST_CFG = """window.CFG = {
 #  A-I bolmeleri DUZ plani (fesilsiz) yoxlayir: "kecilmis movzuda test
 #  yig" yalniz fesilsiz movzuda ve ya feslin SON dersinde cixir.  J
 #  bolmesi fesilleri OZU qurur.  Ona gore burada hele alt movzusu
-#  olmayan sinif secilir - riyaziyyat 2 (portaldaki nesr kohne oldugu
-#  ucun alt movzu almir).  Bir gun o sinfe de alt movzu gelse
-#  asagidaki assert susmayacaq.
-SINIF = "2"
+#  olmayan sinif secilir.  30.11: riyaziyyatin BUTUN sinifleri fesil-ders
+#  quruludur (bank 1330 - riy-2 da) - duz plan ucun ingilis dili 3 (6 duz movzu,
+#  120 sual).  Bir gun o sinfe de alt movzu gelse asagidaki assert susmayacaq.
+FENN = "ingilis-dili"
+SINIF = "3"
 
 fails = []
 def ok(cond, label, extra=""):
@@ -95,7 +97,7 @@ with sync_playwright() as pw:
     ndb = db("select count(distinct subject_id) n from public.topics "
              "where level_id is not null", one=True)["n"]
     ok(len(subs) == ndb, "yalniz movzu agaci olan fennler", (len(subs), ndb))
-    pg.select_option("#plSub", "riyaziyyat")
+    pg.select_option("#plSub", FENN)
     pg.select_option("#plLev", SINIF)
     pg.click("#btnPlMk")
     pg.wait_for_selector(".plan", timeout=8000)
@@ -105,16 +107,16 @@ with sync_playwright() as pw:
     ntop = db("""select count(*) n from public.topics t
                   join public.subjects s on s.id=t.subject_id
                   join public.levels l on l.id=t.level_id
-                 where s.slug='riyaziyyat' and l.code=%s
+                 where s.slug=%s and l.code=%s
                    and not exists (select 1 from public.topics c
                                     where c.parent_id = t.id)""",
-              (SINIF,), one=True)["n"]
+              (FENN, SINIF), one=True)["n"]
     assert ntop > 0, "yarpaq movzu yoxdur"
     duz = db("""select count(*) n from public.topics t
                   join public.subjects s on s.id=t.subject_id
                   join public.levels l on l.id=t.level_id
-                 where s.slug='riyaziyyat' and l.code=%s
-                   and t.parent_id is not null""", (SINIF,), one=True)["n"]
+                 where s.slug=%s and l.code=%s
+                   and t.parent_id is not null""", (FENN, SINIF), one=True)["n"]
     assert duz == 0, ("SINIF=%s artiq fesillidir - A-I bolmeleri duz plan "
                       "isteyir, basqa sinif sec" % SINIF)
     head = pg.inner_text(".plan .plhead").replace("\n", " ")
@@ -282,7 +284,7 @@ with sync_playwright() as pw:
     pg.wait_for_selector("#btnPlMk", timeout=8000)
     pg.wait_for_function(
         "document.querySelectorAll('#plSub option').length > 1", timeout=8000)
-    pg.select_option("#plSub", "riyaziyyat")
+    pg.select_option("#plSub", FENN)
     pg.select_option("#plLev", SINIF)
     pg.click("#btnPlMk")
     pg.wait_for_selector(".plan", timeout=10000)

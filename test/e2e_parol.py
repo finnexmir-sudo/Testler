@@ -8,7 +8,8 @@ import json, sys, urllib.request
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
 
-PANEL  = "http://127.0.0.1:8010/muellim/index.html"
+PANEL  = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 API    = "http://127.0.0.1:54321"
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 DSN    = "host=/tmp port=55432 user=postgres dbname=panel_e2e"

@@ -10,8 +10,10 @@ sonra 2FA qurur - kilid ekrani, yanlis/duzgun kod, ehtiyat kodlar.
 import re, sys
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import ac_bolmeler, gen_sinif
 
-PANEL  = "http://127.0.0.1:8010/muellim/index.html"
+PANEL  = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
+#  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 DSN    = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 BLOCK  = "**://*.supabase.co/**"
@@ -56,6 +58,7 @@ with sync_playwright() as pw:
     ctx = br.new_context(viewport={"width": 1280, "height": 900})
 
     pg = ctx.new_page()
+    ac_bolmeler(pg)   #  Test yığ: bukulu bolmeler acilsin (kohne test)
     pg.route("**/config.js*", lambda r: r.fulfill(
         status=200, content_type="application/javascript", body=TEST_CFG))
     pg.on("pageerror", lambda e: fails.append("JS xetasi: " + str(e)))
@@ -99,6 +102,7 @@ with sync_playwright() as pw:
     print("A · Müəllim vərəqdən səhv bildirir")
     pg.goto(PANEL + "#/gen"); pg.reload()
     pg.wait_for_selector("#gPool", timeout=8000)
+    gen_sinif(pg, "4")   #  sinif secilmeyibse test yigilmir (oz suallar 4-cu sinifdedir)
     pg.wait_for_function(
         "document.querySelector('#gPrev') && "
         "document.querySelector('#gPrev').innerText.indexOf('yoxlanılır') < 0",

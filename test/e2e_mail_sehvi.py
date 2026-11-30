@@ -32,6 +32,13 @@ def db(sql, args=None, one=False):
         if cur.description:
             return cur.fetchone() if one else cur.fetchall()
 
+#  evvelki testlerin muellim testleri/suallari hesabla birge silinmeli - yoxsa FK (test_questions) sinir
+db("""delete from public.attempt_answers; delete from public.attempts; delete from public.assignments;
+      delete from public.test_questions tq using public.tests t where t.id = tq.test_id and t.owner_type = 'educator';
+      delete from public.tests where owner_type = 'educator';
+      delete from public.test_questions tq using public.questions q where q.id = tq.question_id and q.owner_type = 'educator';
+      delete from public.question_options o using public.questions q where q.id = o.question_id and q.owner_type = 'educator';
+      delete from public.questions where owner_type = 'educator';""")
 db("""delete from public.account_members; delete from public.accounts;
       delete from public.user_roles; delete from public.profiles; delete from auth.users;""")
 

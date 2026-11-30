@@ -16,6 +16,7 @@ Yoxlanir:
 import sys
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import ana_ekran
 
 ROOT = "http://127.0.0.1:8010/"
 APP = ROOT + "sagird/index.html"
@@ -83,6 +84,14 @@ QIDS = [r["i"] for r in db("""select q.id::text i from public.questions q
            order by tq.ord""")]
 db("""update public.questions set media_url = app.svg_uri(%s)
        where id = any(%s::uuid[])""", (SVG, QIDS))
+#  04.10: sagird serbest testleri GORMUR (SERBEST_TEST = false) - test qrupa tapsirilir
+#  platforma testi lokal bazada «draft»dir - eyni suallardan muellimin oz testi (published) yigilir
+_t = db("""insert into public.tests (owner_type, owner_id, program_id, subject_id, title, status)
+           select 'educator', 'a1a1a1a1-0000-0000-0000-0000000000f1', t.program_id, t.subject_id, 'Vurma cədvəli — şəkilli', 'published'
+             from public.tests t where t.slug = 'riy-3-vurma-1' returning id::text i""", one=True)["i"]
+db("insert into public.test_questions (test_id, question_id, ord) select %s, q, k from unnest(%s::uuid[]) with ordinality x(q, k)", (_t, QIDS))
+db("""insert into public.assignments (class_id, test_id, max_attempts)
+      values ('c1c1c1c1-0000-0000-0000-0000000000f1', %s, 5)""", (_t,))
 r0 = db("select media_url m, body b from public.questions where id = %s::uuid", (QIDS[0],), one=True)
 uri = r0["m"]; QBODY = r0["b"]
 print("A · Şəkil bazaya yazıldı")
@@ -149,7 +158,7 @@ with sync_playwright() as pw:
     mp.fill("#pass", "sekilparol1"); mp.click("#btnAuth")
     mp.wait_for_selector("#btnSetup", timeout=20000)
     mp.fill("#aname", "Sekil hesabi")
-    mp.click("#btnSetup"); mp.wait_for_selector("#gForm", timeout=20000)
+    mp.click("#btnSetup"); ana_ekran(mp, 20000)
 
     #  Sual banki: hazir sual siyahida sekli ile gorunur
     mp.goto(PANEL + "#/b"); mp.wait_for_selector("#bq", timeout=20000)
