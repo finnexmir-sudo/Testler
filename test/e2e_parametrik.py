@@ -101,6 +101,7 @@ with sync_playwright() as pw:
     Q = db("select id::text i, params from public.questions where owner_type='educator'", one=True)
     ok(Q and Q["params"] and Q["params"]["vars"]["a"] == [100, 999] and Q["params"].get("cond") == "a > b",
        "params bazada", Q and Q["params"])
+    pg.wait_for_selector(".qrow", timeout=15000); pg.wait_for_timeout(400)   #  siyahi yuklensin
     ok("şablon" in pg.inner_text("body").lower(), "siyahida 'sablon' nisani")
     #  redakteye acanda deyisenler geri oxunur
     pg.locator(".qrow").first.click(); pg.wait_for_selector("#qpar", timeout=15000)

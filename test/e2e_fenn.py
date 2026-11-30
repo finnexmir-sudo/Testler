@@ -76,10 +76,11 @@ with sync_playwright() as pw:
     print("B · Siyahılar daralır")
     pg.goto(PANEL + "#/gen"); pg.reload()
     pg.wait_for_selector("#gsub", timeout=8000)
+    #  muellimin fennleri daraldilibsa «Bütün fənlər» YOXDUR - fenn secilir (generator)
     pg.wait_for_function(
-        "document.querySelectorAll('#gsub option').length > 1", timeout=8000)
-    ok(pg.locator("#gsub option").count() == 2,
-       "generatorda yalniz oz fenni (+Butun)", pg.locator("#gsub option").count())
+        "document.querySelectorAll('#gsub option').length >= 1", timeout=8000)
+    ok(pg.locator("#gsub option").all_inner_texts() == ["Riyaziyyat"],
+       "generatorda yalniz oz fenni («Bütün» yoxdur)", pg.locator("#gsub option").all_inner_texts())
     pg.goto(PANEL + "#/b"); pg.reload()
     pg.wait_for_selector(".seg[data-v='platform']", timeout=8000)
     pg.locator(".seg[data-v='platform']").click()

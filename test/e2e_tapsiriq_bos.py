@@ -19,6 +19,7 @@ Bu skript yoxlayir:
 """
 import os, sys, time, psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import ana_ekran
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 BASE = "http://127.0.0.1:8010/"; PANEL = BASE + "muellim/index.html"
 CFG = """window.CFG = { SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_ANON_KEY: "test-anon-key", STUDENT_URL: "https://bil10.az/sagird/", PARENT_URL: "https://bil10.az/valideyn/", SHOW_PLANS: false };"""
@@ -56,6 +57,13 @@ gizli = q("update public.tests set status = 'draft'"
           " where owner_type = 'platform' and status = 'published'"
           " returning id")
 print("platforma testi muveqqeti gizledildi: %d" % len(gizli or []))
+#  30.11: test YIXILSA da geri qaytarilsin - evvel qaytarilmirdi, sonraki testler platforma
+#  testini «draft» tapirdi (e2e_sekil).
+import atexit
+def _berpa():
+    if gizli:
+        q("update public.tests set status = 'published' where id in %s", (tuple(r["id"] for r in gizli),))
+atexit.register(_berpa)
 
 with sync_playwright() as pw:
     br = pw.chromium.launch(executable_path="/opt/pw-browsers/chromium", args=["--no-sandbox"])
@@ -68,7 +76,7 @@ with sync_playwright() as pw:
     p.fill("#pass", "parol1234"); p.click("#btnAuth")
     p.wait_for_selector("#btnSetup", timeout=30000)
     p.fill("#aname", "Qızbəst müəllim — riyaziyyat"); p.click("#btnSetup")
-    p.wait_for_selector("#yMenu .mrow", timeout=30000)
+    ana_ekran(p, 30000)   #  qrupsuz hesabda #yMenu bosdur - «İlk qrupunu yarat» cixir
 
     acc = q("select a.id acc, a.owner_id own from public.accounts a join auth.users u"
             " on u.id=a.owner_id where u.email=%s", (mail,), one=True)
@@ -77,7 +85,8 @@ with sync_playwright() as pw:
             " values (%s,%s,'tutor_group','3-cü sinif',%s,%s) returning id",
             (acc["acc"], acc["own"], "TB" + str(T)[-6:], lev), one=True)["id"]
 
-    p.goto(PANEL + "?yeni=1#/a/" + str(gid)); p.reload()
+    #  yeni dizaynda #/a/<qrup> «Tapşırıqlar» sekmesidir; test secme siyahisi «Test ver»de (#/a/<qrup>/t)
+    p.goto(PANEL + "?yeni=1#/a/" + str(gid) + "/t"); p.reload()
     p.wait_for_selector("#pick .empty, #pick .tlist, #aTest", timeout=30000)
     p.wait_for_timeout(800)
     metn = p.locator("#pick").inner_text().replace("\n", " ")
@@ -99,10 +108,8 @@ with sync_playwright() as pw:
     p.screenshot(path=OUT + "/gen.png", full_page=True)
     br.close()
 
-if gizli:
-    q("update public.tests set status = 'published' where id in %s",
-      (tuple(r["id"] for r in gizli),))
-    print("platforma testleri geri qaytarildi")
+_berpa(); gizli = None   #  atexit ikinci defe islemesin
+print("platforma testleri geri qaytarildi")
 temizle()
 print("\n" + ("BUTUN YOXLAMALAR KECDI" if not SEHV
               else "SEHV (%d): %s" % (len(SEHV), " | ".join(SEHV))))
