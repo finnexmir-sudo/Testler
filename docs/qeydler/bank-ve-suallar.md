@@ -750,3 +750,20 @@ brauzer şəkli bir dəfə yükləyib keşdə saxlayır (bazada olsa hər test a
   `db/test/00_supabase_stub.sql` (storage sxemi) + `test/mock_supabase.py` (POST/DELETE/GET public).
 - `e2e_sekil.py` CHECK-i söküb geri qoyanda indi **cari** tərifi bərpa edir (əvvəl 188-in köhnə formasını yazırdı — 939-u sındırardı).
 - **Canlıda:** `939_sual_sekli_muellim.sql`, sonra `05_grants.sql`. Yoxlama: `db/test/canli_yoxla.sql` → «939».
+
+## db/940 — düz cavab həmişə «A» idi: variantlar qarışdırılır (2026-11-30)
+
+**Tapıntı (GPT rəyi, kodda ölçüldü):** bankda tək cavablı platforma suallarının **98,8%**-ində düz cavab 1-ci variantdır
+(50 603 sual). Testdə variantlar qarışdırılırdı (`rpc_start_attempt`), amma beş yolda sıra `o.ord` idi:
+gündəlik 5 sual, səhv dəftəri, mövzu məşqi, dərs məşqi və müəllimin vərəqi/**çap** (`rpc_test_preview`).
+Şagird «A» basıb düz alırdı, çap olunan vərəqdə cavab demək olar həmişə A idi.
+
+- **İndi:** gündəlik / səhv dəftəri / mövzu məşqi — `md5(variant || şagird || gün, Bakı)` (gün içində sabit);
+  dərs məşqi — `md5(variant || şagird || məşq)`; vərəq — test «variantları qarışdır» ilədirsə `md5(variant || test)`, yoxsa `o.ord`.
+- Cavab variant ID-si ilə yoxlanır — sıra bala təsir etmir. Nəticə ekranları variantın mətnini göstərir — dəyişiklik lazım deyil.
+- Gövdələr bazadan tam götürülüb, yalnız `order by` sətri dəyişib (marker üsulu canlıda sınmışdı).
+- **Test:** `smoke_variant_qarisdir.sql` (beş yolun hamısında gözlənən md5 sırası; 940-sız bazada yıxılır — yoxlanıb).
+  Şagird ekranı ilə: əvvəl hamısı A olan 5 gündəlik sualda düz cavab A, C, C, A, B yerlərində çıxdı, 5/5 düz sayıldı.
+- **Bank üçün qeyd:** sualın özündə düz cavabın yeri hələ də 1-cidir — qarışdırma ekran səviyyəsindədir. Yeni yol
+  əlavə olunanda (variant verən RPC) eyni qayda tətbiq edilməlidir; `canli_yoxla.sql` → «940».
+- **Canlıda:** `940_variant_qarisdir.sql`, sonra `05_grants.sql`.
