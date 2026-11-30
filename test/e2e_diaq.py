@@ -229,7 +229,7 @@ with sync_playwright() as pw:
     #  oxutmamalidir: ne itdiyini demelidir (db/178).
     pg.goto(PANEL); qrup_formu(pg)
     pg.fill("#gname", "Sinifsiz qrup")            # #glevel bos qalir
-    pg.click("#btnGroup"); pg.wait_for_selector("#gTabs", timeout=15000)
+    pg.click("#btnGroup"); pg.wait_for_function("() => !document.getElementById('btnGroup') || !document.getElementById('btnGroup').disabled", timeout=15000); pg.wait_for_timeout(600)
     gid2 = db("select id::text i from public.classes where name = 'Sinifsiz qrup'", one=True)["i"]
     ok(db("select level_id is null n from public.classes where id=%s", (gid2,), one=True)["n"],
        "sinifsiz qrup yaranir - sinif mecburi deyil")

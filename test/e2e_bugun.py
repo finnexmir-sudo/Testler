@@ -155,14 +155,26 @@ with sync_playwright() as pw:
     pg.screenshot(path="/tmp/bugun_gen.png", full_page=False)
 
     print("G · Generatorda «Tövsiyə olunan»: bir toxunuşla ev tapşırığı")
-    pg.wait_for_selector("#gRec .grow", timeout=8000)
+    pg.wait_for_selector("#gRec [data-grec]", timeout=8000)
     ok(chap in pg.inner_text("#gRec") and "3-cü sinif" in pg.inner_text("#gRec"), "tovsiye: fesil + qrup", pg.inner_text("#gRec")[:80])
     #  08.10: qrupun kartindan gelibse tapsiriq ekranina getmeden birbasa qrupa verilir
-    ok("qrupa ver" in pg.inner_text("#btnMake") and "tapşırıq ekranına qayıdacaqsınız" not in pg.inner_text("main, #main"), "qrupdan gelende: «Testi yığ və qrupa ver», artıq ekran yoxdur", pg.inner_text("#btnMake"))
+    #  26.10: yigma duymesi «Suallara bax» - test vereqde yoxlanib verilir (avtomatik tapsiriq yoxdur)
+    ok("Suallara bax" in pg.inner_text("#btnMake") and "tapşırıq ekranına qayıdacaqsınız" not in pg.inner_text("main, #main"), "qrupdan gelende: «Suallara bax», artıq ekran yoxdur", pg.inner_text("#btnMake"))
+    #  26.10: tovsiye testi OZU YIGMIR - formani doldurur, muellim baxib «Yığ» basir
     pg.locator("#gRec [data-grec]").first.click()
+    pg.wait_for_selector("#gFill .gnot", timeout=10000)
+    ok("ev tapşırığı" in pg.input_value("#gTitle") and "Forma dolduruldu" in pg.inner_text("#gFill"),
+       "tovsiye formani doldurur (test hele yigilmayib)", pg.input_value("#gTitle"))
+    ok(db("select count(*) n from public.tests where owner_type='educator' and title like '%%ev tapşırığı%%'", one=True)["n"] == 0,
+       "basmaqla test yigilmir - muellim yoxlayir")
+    pg.wait_for_function("() => { const b = document.getElementById('btnMake'); return b && !b.disabled; }", timeout=10000)
+    pg.click("#btnMake")
     pg.wait_for_function("location.hash.indexOf('#/t/') === 0", timeout=20000)
     ok(db("select count(*) n from public.tests where owner_type='educator' and title like '%%ev tapşırığı%%'", one=True)["n"] == 1, "test bazada")
-    ok(db("select count(*) n from public.assignments a join public.tests t on t.id=a.test_id where t.title like '%%ev tapşırığı%%' and a.class_id=%s", (GID,), one=True)["n"] == 1, "hemin qrupa tapsirilib (tapsiriq ekrani olmadan)")
+    #  26.10: tapsiriq vereqde TESDIQLE verilir - alici (hemin qrup) evvelceden secilib
+    pg.wait_for_function("() => (document.getElementById('main') || document.body).innerText.indexOf('Test hazırdır') >= 0", timeout=15000)
+    ok(db("select count(*) n from public.assignments a join public.tests t on t.id=a.test_id where t.title like '%%ev tapşırığı%%' and a.class_id=%s", (GID,), one=True)["n"] == 0
+       and "Test hazırdır" in pg.inner_text("#main"), "vereqde: test hazirdir, qrupa vermek ucun tesdiq gozleyir")
     pg.goto(PANEL + "#/g/" + GID); prep(pg)
     pg.locator("#prep .prep").screenshot(path="/tmp/bugun_kart.png")
     br.close()
