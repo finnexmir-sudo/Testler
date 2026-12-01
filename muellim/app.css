@@ -3615,3 +3615,8 @@ body.bnav-on .afoot.mini{display:none}
 .qimgb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .qimgb .btn.sm{min-height:44px;padding:0 14px}
 #qImgCard .qfig{margin:4px 0 0;text-align:left}
+/* 942 (B7/B8): tapsiriq veziyyeti, tekrar cehd */
+.pill.hal.gecikib{background:var(--err-tint, #fdecea);color:var(--err, #b42318);border-color:transparent}
+.pill.hal.edilib{background:var(--ok-tint, #e7f6ef);color:var(--ok, #067647);border-color:transparent}
+.hal.gecikib{color:var(--err, #b42318);font-weight:600}
+.sxr .trep{font-size:12px;color:var(--fg-3);text-decoration:none;white-space:nowrap}

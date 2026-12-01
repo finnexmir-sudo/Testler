@@ -376,6 +376,13 @@
       (lock ? "" : '<span class="arrow">' + ic("right") + "</span>") + "</button>";
   }
 
+  /*  942 (B7 qayda 6): tapsiriq veziyyeti - muellim, sagird, valideyn EYNI sozler (server app.tapsiriq_hali) */
+  var HAL = { planlasdirilib: "planlaşdırılıb", gozleyir: "gözləyir", gecikib: "gecikib", edilib: "edilib" };
+  function halSoz(h, html) {
+    if (!HAL[h]) return "";
+    return html ? '<span class="hal ' + esc(h) + '">' + HAL[h] + "</span>" : HAL[h];
+  }
+
   /* Diaqnostik testin MOVZU XERITESI - sagirdin ozune (pulsuz, 114-deki
      "oz zeif movzulari" qerari ile eyni).  Duz cavab yoxdur, yalniz say. */
   function diagMap(r) {
@@ -598,8 +605,10 @@
       avg = worked.length ? Math.round(avg / worked.length) : 0;
       /*  941: sayi ve ortani server verir - BUTUN tehvil verilmis cehdler (muellimin «Bütün dövr»u
           ile eyni).  Evvel cari tapsiriq siyahisindan sayilirdi: «1 test · 70%», tarixcede 14 netice.  */
-      var nDone = worked.length;
-      if (d.stats && Number(d.stats.n) > 0) { nDone = Number(d.stats.n); avg = Math.round(Number(d.stats.avg) || 0); }
+      var nDone = worked.length, nRep = 0;
+      /*  942 (B7): server qaydasi - FERQLI testler, her testin ILK cehdi, diaqnostika yox; tekrar cehd ayrica.
+          Muellim kartı ve valideyn paneli EYNI funksiyadan (app.m_test_xulase) oxuyur.  */
+      if (d.stats) { nDone = Number(d.stats.n) || 0; nRep = Number(d.stats.repeats) || 0; avg = Math.round(Number(d.stats.avg) || 0); }
 
       /* Dovamlilik: bugun/dunen bir sey yazilmayibsa server 0 qaytarir -
          "3 gundur ardıcılsan" kimi yalan motivasiya olmasin. 2-den az
@@ -631,7 +640,7 @@
       if (nDone && !FAM) {
         h += '<div class="stiles">' +
           '<div class="st a"><b>' + nDone +
-            "</b><span>işlənmiş test</span></div>" +
+            "</b><span>test" + (nRep ? " · " + nRep + " təkrar cəhd" : "") + "</span></div>" +
           '<div class="st b"><b>' + avg + "%</b><span>ortalama</span></div>" +
           '<button class="st c" id="btnMyRes"><b>' + ic("cup") + "</b>" +
             "<span>nəticələrim</span></button>" +
@@ -704,7 +713,8 @@
       function hwDate(x) { var p = String(x || "").split("-"); return p.length === 3 ? p[2] + "." + p[1] : ""; }
       function hwRow(x) {
         return '<div class="hwr' + (x.done ? " done" : "") + '"><div><b>' + esc(x.body) + "</b><i>" +
-          [x.personal ? "yalnız sənə" : "", x.due ? "son tarix " + hwDate(x.due) : ""]
+          //  942 (B7 qayda 6): veziyyet serverden - muellim ve valideyn ile eyni soz
+          [halSoz(x.hal, true), x.personal ? "yalnız sənə" : "", x.due ? "son tarix " + hwDate(x.due) : ""]
             .filter(Boolean).join(" · ") + "</i></div>" +
           '<button class="btn sm' + (x.done ? " ghost" : "") + '" data-hw="' + esc(x.id) +
             '" data-done="' + (x.done ? "1" : "0") + '">' + (x.done ? "Geri al" : "Etdim ✓") + "</button></div>";
@@ -783,13 +793,24 @@
          siniflerini "netcelerim" siyahisindan goturur, yeni CSS lazim
          deyil.  Faiz hemise <60 oldugu ucun rengi hemise qirmizidir. */
       if (d.weak && d.weak.length) {
+        /*  942 (B8): «zəif» yalniz >= 6 cavabda (server firm).  Az cavabli movzu faizsiz ve qirmizisiz -
+            «Əlavə yoxlayın · N cavab əsasında».  Valideyn paneli eyni siyahini eyni sozle gosterir.  */
+        var wRow = function (w) {
+          var firm = w.firm !== false && w.percent != null;
+          return '<div class="myr"><div class="g"><b>' + esc(w.topic) + "</b>" +
+            "<i>" + esc(w.subject) + (firm || FAM ? "" : " · " + Number(w.answers) + " cavab əsasında") + "</i></div>" +
+            (FAM ? "" : firm ? '<span class="best bl">' + Math.round(w.percent) + "%</span>"
+                             : '<span class="best bm wchk">Əlavə yoxlayın</span>') + "</div>";
+        };
         //  ailə yolu: faiz və «zəif» sözü uşağa göstərilmir - yumşaq «Təkrar edək»
-        h += '<div class="spacer"></div><h2>' + (FAM ? "Təkrar edək" : "Zəif mövzular") + "</h2>" +
-          '<div class="card pad0">' + (FAM ? d.weak.slice(0, 3) : d.weak).map(function (w) {
-            return '<div class="myr"><div class="g"><b>' + esc(w.topic) + "</b>" +
-              "<i>" + esc(w.subject) + "</i></div>" +
-              (FAM ? "" : '<span class="best bl">' + Math.round(w.percent) + "%</span>") + "</div>";
-          }).join("") + "</div>";
+        if (FAM) {
+          h += '<div class="spacer"></div><h2>Təkrar edək</h2><div class="card pad0">' + d.weak.slice(0, 3).map(wRow).join("") + "</div>";
+        } else {
+          var wF = d.weak.filter(function (w) { return w.firm !== false && w.percent != null; });
+          var wL = d.weak.filter(function (w) { return !(w.firm !== false && w.percent != null); });
+          if (wF.length) h += '<div class="spacer"></div><h2>Zəif mövzular</h2><div class="card pad0">' + wF.map(wRow).join("") + "</div>";
+          if (wL.length) h += '<div class="spacer"></div><h2 id="wChkH">Əlavə yoxlayın</h2><div class="card pad0" id="wChk">' + wL.map(wRow).join("") + "</div>";
+        }
       }
 
       /* 4. Kecdiyi dersler - "novbeti ders" hara gedirik deyir, bu

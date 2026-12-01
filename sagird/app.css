@@ -578,3 +578,6 @@ details.fbd summary .fbdot::before{content:"";width:6px;height:6px;border-radius
 .mqtag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.02em;color:#7a5300;background:#fdf1cf;
   border:1px solid #f4c94f;border-radius:999px;padding:1px 8px;margin-right:6px;vertical-align:2px}
 .test.mqrow .mqhint{display:block;font-style:normal;font-size:12.5px;color:#7a5300;margin-top:4px}
+/* 942 (B7/B8): tapsiriq veziyyeti ve az cavabli movzu */
+.hal.gecikib{color:var(--err);font-weight:600}
+.myr .best.wchk{font-size:13px;font-weight:600;white-space:nowrap}

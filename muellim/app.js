@@ -690,7 +690,7 @@
       bandHead({
         back: { id: "btnBack", label: "Əsas səhifə" }, eye: "Bildirişlər",
         title: "Siqnallar",
-        sub: "Vaxtı çatmış ev tapşırığı; geriləyən və zəif mövzuda ilişən şagirdlər — avtomatik."
+        sub: "Gecikmiş ev tapşırığı; geriləyən və zəif mövzuda ilişən şagirdlər — avtomatik."
       });
       var h = "";
       /*  22.09: zeng nisani artiq admin mesajini da sayir - onda ZENGE
@@ -701,7 +701,8 @@
       //  Abuneden asili deyil - ev tapsirigi pulsuzdur.
       if (hwA.length) {
         h += '<div class="card pad0" id="nHw"><div class="alh">' + ic("pen") +
-          "Ev tapşırığı — vaxtı çatıb, hələ etməyən var</div>" +
+          //  942 (B7 qayda 6): «gecikib» - tapsiriq siyahilari ile eyni qayda (son tarix kecib)
+          "Ev tapşırığı — gecikib, hələ etməyən var</div>" +
           hwA.map(hwAlertRow).join("") + "</div>";
       }
       if (v.alerts === null) {
@@ -2212,7 +2213,7 @@
         var aw = Number(st.attempts_w) || 0;
         t.innerHTML =
           '<div class="tile a"><i class="ti">' + ic("group") + "</i><b>" + (st.groups || 0) + "</b><span>qrup</span>" +
-            '<s class="td">' + (aw ? aw + " cəhd son 7 gün" : "") + "</s></div>" +
+            '<s class="td">' + (aw ? aw + " test son 7 gün" : "") + "</s></div>" +
           '<div class="tile b"><i class="ti">' + ic("doc") + "</i><b>" + (st.tests || 0) + "</b><span>öz testiniz</span>" + tdN(st.tests_w) + "</div>" +
           '<div class="tile c"><i class="ti">' + ic("person") + "</i><b>" + (st.students || 0) + "</b><span>şagird</span>" + tdN(st.students_w) + "</div>" +
           '<div class="tile d"><i class="ti">' + ic("chart") + "</i><b>" +
@@ -6004,10 +6005,11 @@
       sehvle deyise biler.  Hedd Siqnallarinkidir (server firm_answers = alert_weak_min).
       Ceki DEYISMIR, yalniz yazilir: say ve son tarix gorunsun.  */
   function ilkinMi(t, r) {
-    return Number(t && t.total) < (Number(r && r.firm_answers) || 5);
+    return Number(t && t.total) < (Number(r && r.firm_answers) || 6);
   }
+  //  942 (B8): sagird ve valideyn ekraninda eyni soz - «Əlavə yoxlayın · N cavab əsasında»; muellim faizi de gorur
   function ilkinSoz(t) {
-    return "ilkin nəticə · " + Number(t.total) + " sual" + (t.last_at ? " · " + dateAz(t.last_at) : "");
+    return "Əlavə yoxlayın · " + Number(t.total) + " cavab əsasında" + (t.last_at ? " · " + dateAz(t.last_at) : "");
   }
   function trendSoz(ti) {
     return "son 3 testin ortası " + ti.to + "% · əvvəlki " + ti.pn + " testin ortası " + ti.from + "%";
@@ -6035,10 +6037,10 @@
     var ay = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avqust","sentyabr","oktyabr","noyabr","dekabr"];
     return {
       name: firstName(st.full_name) || "Şagird",
-      period: dovr === "ümumi" ? "bütün dövr" : ay[new Date().getMonth()],
-      n: pc.length, k: k, kisa: dovr !== "ümumi", from: from, to: to, best: Math.max.apply(null, pc.concat([0])),
-      //  932: «ORTA» = valideyn panelinin boyuk reqemi (son 30 gun, server) - eyni dustur
-      avg: (Number(t30.n30) > 0 && t30.avg30 != null && dovr !== "ümumi") ? pct(t30.avg30) : avgOf(pc),
+      period: velSay(r).dovr === "ümumi" ? "bütün dövr" : "son 30 gün",
+      //  942 (B7): test sayi ve orta serverden (velSay) - ferqli test, ilk cehd, diaqnostika yox
+      n: velSay(r).n, k: k, kisa: velSay(r).dovr !== "ümumi", from: from, to: to, best: Math.max.apply(null, pc.concat([0])),
+      avg: velSay(r).avg,
       strong: strong, trend: !!ti,
       teacher: (CTX && CTX.profile && CTX.profile.full_name) || ""
     };
@@ -6102,24 +6104,20 @@
   function velSay(r) {
     var atts = r.attempts || [];
     var cut = Date.now() - 30 * 864e5;
-    var use = atts.filter(function (a) {
-      return new Date(a.at).getTime() >= cut;
+    /*  942 (B7): say ve orta SERVERDEN (app.m_test_xulase) - ferqli testler, her testin ilk cehdi,
+        diaqnostika yox; sagird ekrani ve valideyn paneli ile eyni.  Evvel cehd siyahisindan sayilirdi
+        (tekrar ve diaqnostika daxil).  «Ən yaxşı» - tarixce setirlerinden (testin oz neticesi).  */
+    var sm = r.summary || {};
+    var n30 = Number(sm.n30) || 0;
+    var dovr = n30 ? "son 30 gün" : "ümumi";
+    var n = n30 || Number(sm.tests != null ? sm.tests : sm.attempts) || 0;
+    var avg = n30 ? pct(sm.avg30) : pct(sm.avg);
+    var best = 0;
+    atts.forEach(function (a) {
+      if (dovr === "son 30 gün" && new Date(a.at).getTime() < cut) return;
+      var p = Number(a.percent) || 0; if (p > best) best = p;
     });
-    var dovr = "son 30 gün";
-    if (!use.length) { use = atts; dovr = "ümumi"; }
-    var n = use.length;
-    var sum = 0, best = 0;
-    use.forEach(function (a) {
-      var p = Number(a.percent) || 0;
-      sum += p; if (p > best) best = p;
-    });
-    var avg = n ? Math.round(sum / n) : 0;
-    //  932: say ve orta valideyn panelinin «son 30 gun» reqemleri ile EYNI menbeden (server)
-    var t30 = r.trend || {};
-    if (dovr === "son 30 gün" && Number(t30.n30) > 0 && t30.avg30 != null) {
-      n = Number(t30.n30); avg = pct(t30.avg30);
-    }
-    return { n: n, avg: avg, best: best, dovr: dovr, cut: cut };
+    return { n: n, avg: avg, best: best, dovr: dovr, cut: cut, rep: Number(sm.repeats) || 0 };
   }
   function velText(style, r) {
     var st = r.student || {};
@@ -6242,6 +6240,8 @@
   }
   /*  194: ev tapsirigi siqnali - qrup, son tarix, metn, nece nefer
       etmeyib.  Toxununca Tapsiriqlar ekranina (orada siyahi + kim etdi). */
+  /*  942 (B7 qayda 6): tapsiriq veziyyeti - sagird ve valideyn ile EYNI sozler (server app.tapsiriq_hali) */
+  var HAL = { planlasdirilib: "planlaşdırılıb", gozleyir: "gözləyir", gecikib: "gecikib", edilib: "edilib" };
   function hwAlertRow(x) {
     var und = Number(x.undone) || 0, tot = Number(x.total) || 0;
     //  26.10: setir «N/M etməyib» deyir - YENI-de hemin sagirdlerin ADLARI olan sehifeye (#/ht) aparir
@@ -6724,7 +6724,9 @@
           '<button type="button" class="btn sm ghost" data-sp="' + (msgs.length - 1) + '">Mesajı kopyala</button></div>');
       }
       hwOpen.forEach(function (x) {
-        add("Yazılı tapşırığı etməyib", "«" + String(x.body || "").replace(/\s+/g, " ").trim().slice(0, 70) + "»" +
+        //  942 (B7 qayda 6): «gecikib» - sagird ve valideyn ekrani ile eyni qayda
+        add(x.hal === "gecikib" ? "Yazılı tapşırıq gecikib" : "Yazılı tapşırığı etməyib",
+          "«" + String(x.body || "").replace(/\s+/g, " ").trim().slice(0, 70) + "»" +
           (x.due ? " · son tarix " + hwDay(x.due) : ""), hwMsgText(sname, x, url));
       });
       if (mine) {
@@ -6787,7 +6789,9 @@
       var stRows = [];
       if (YENI && (Number(sm.attempts) || 0)) {
         if (!r.since && v30.dovr === "son 30 gün" && v30.n) stRows.push(["Son 30 gün", v30.avg, v30.n]);
-        stRows.push([dovrB, pct(sm.avg), Number(sm.attempts) || 0]);
+        //  942 (B7): «N test · M təkrar cəhd» - sagird ve valideyn ekrani ile eyni soz
+        stRows.push([dovrB, pct(sm.avg), (Number(sm.attempts) || 0) +
+          (Number(sm.repeats) ? ' <s class="trep">· ' + Number(sm.repeats) + " təkrar cəhd</s>" : "")]);
       }
       var rstatH = YENI
         ? (stRows.length
@@ -6801,7 +6805,8 @@
         : (!r.since && v30.dovr === "son 30 gün" && v30.n
           ? '<div class="rstat r30"><span><b>' + v30.avg + "%</b>orta · son 30 gün</span>" + trH +
               '<span><b>' + v30.n + "</b>test · son 30 gün</span>" +
-              '<span class="rall"><b>' + (Number(sm.attempts) || 0) + "</b> test · <b>" + pct(sm.avg) + "%</b> orta · " + dovrSoz(r) + "</span></div>"
+              '<span class="rall"><b>' + (Number(sm.attempts) || 0) + "</b> test" + (Number(sm.repeats) ? " · " + Number(sm.repeats) + " təkrar cəhd" : "") +
+                " · <b>" + pct(sm.avg) + "%</b> orta · " + dovrSoz(r) + "</span></div>"
           : '<div class="rstat"><span><b>' + (Number(sm.attempts) || 0) + "</b>test</span>" +
               //  932: her reqemin yaninda DOVRU yazilir
               '<span><b>' + pct(sm.avg) + "%</b>orta · " + dovrSoz(r) + "</span>" +
@@ -6818,11 +6823,14 @@
           sehvler ve movzular coxaldiqca hara gedeceyi bilinmirdi
           (istifadeci sualı).  Bir anda bir sekme gorunur, ilk ekran
           heç vaxt boyumur.  Secilmis sekme sessiya boyu yadda qalir.  */
-      var minA = Number(r.min_answers) || 3;
+      var minA = Number(r.min_answers) || 6;   //  942: zeif hokmu heddi (firm_answers ile eyni)
       var tAll = r.topics || [];
       var tsure = tAll.filter(function (t) { return Number(t.total) >= minA; });
       var tlow  = tAll.filter(function (t) { return Number(t.total) < minA; });
       var sweakAll = tsure.filter(function (t) { return Number(t.ratio) < 60 && t.id; });
+      //  942 (B8): 6-dan az cavabli, 60 %-den asagi - «Əlavə yoxlayın» (faiz + cavab sayi ile)
+      var lowWeak = tlow.filter(function (t) { return Number(t.ratio) < 60 && t.id; })
+        .sort(function (a, b) { return Number(a.ratio) - Number(b.ratio) || Number(b.total) - Number(a.total); });
       var weak = (r.weak !== null && r.weak) ? r.weak : [];
       var at = r.attempts || [];
       /*  «Sehvler» reqemi UC yerde idi (sekme 10, Diqqet «10 sehv», dəftər «47 gozleyir») -
@@ -6987,7 +6995,8 @@
         var fnm = firstName(s.full_name) || s.full_name || "";
         var tov = sweakAll.slice().sort(function (a, b) {
           return (ilkinMi(a, r) ? 1 : 0) - (ilkinMi(b, r) ? 1 : 0) || Number(a.ratio) - Number(b.ratio);
-        })[0] || null;
+        })[0] || lowWeak[0] || null;
+        var tovChk = !!tov && ilkinMi(tov, r);   //  942: esasli zeif yoxdur - az cavabli movzunu yoxlamaq
         var kH = function (icon, t, sag) { return '<div class="gkh">' + ic(icon) + "<b>" + t + "</b>" + (sag || "") + "</div>"; };
         var kY = function (t, sag) { return '<div class="ykh"><div><b>' + t + "</b></div>" + (sag || "") + "</div>"; };
         //  26.10 (son maket): «Növbəti addım» - BIR tovsiye.  Sehv defteri («N səhv düzəliş gözləyir», «Səhvlərdən
@@ -6996,10 +7005,12 @@
         if (r.topics === null) {
           tovH += '<p class="muted gkp">Mövzu üzrə təhlil abunə ilə açılır.</p>';
         } else if (tov) {
-          tovH += '<div class="sxtr"><div class="g"><p class="sxn1"><b>' + esc(tov.name) + "</b> mövzusunu təkrar edin.</p>" +
+          tovH += '<div class="sxtr"><div class="g"><p class="sxn1"><b>' + esc(tov.name) + "</b> mövzusunu " +
+                (tovChk ? "əlavə yoxlayın" : "təkrar edin") + ".</p>" +
               '<span class="gkres">Mövzu üzrə nəticə: <b class="' + pvCls(pct(tov.ratio)) + '">' + pct(tov.ratio) + "%</b> · " +
-                Number(tov.total) + " sual əsasında" + (ilkinMi(tov, r) ? " · ilkin nəticə" : "") + "</span></div>" +
-            '<div class="sxb"><button type="button" class="btn go" id="vdTov">' + ic("gen") + "5 suallıq təkrar ver</button>" +
+                Number(tov.total) + " cavab əsasında" + (tovChk ? " · hökm üçün azdır" : "") + "</span></div>" +
+            '<div class="sxb"><button type="button" class="btn go" id="vdTov">' + ic("gen") +
+              (tovChk ? "5 suallıq yoxlama ver" : "5 suallıq təkrar ver") + "</button>" +
               "<s>Yalnız " + esc(fnm) + " üçün</s></div></div>" +
             (sweakAll.length > 1
               ? '<p class="muted sxm">Daha ' + (sweakAll.length - 1) + ' zəif mövzu — <a href="#" id="vdTm">Mövzular</a></p>' : "");
@@ -7137,6 +7148,8 @@
         var sure = tsure.filter(inSub).slice().sort(function (a, b) {
           return (ilkinMi(a, r) ? 1 : 0) - (ilkinMi(b, r) ? 1 : 0) || Number(a.ratio) - Number(b.ratio); });
         var low  = tlow.filter(inSub);
+        var lowW = low.filter(function (t) { return Number(t.ratio) < 60; });   //  942 (B8)
+        var lowR = low.filter(function (t) { return Number(t.ratio) >= 60; });
         var need = sure.filter(function (t) { return Number(t.ratio) < 80; });
         var good = sure.filter(function (t) { return Number(t.ratio) >= 80; });
         var vis  = TEXP ? need : need.slice(0, TCAP);
@@ -7153,7 +7166,9 @@
             h2 += (wkN.length
                     ? '<div class="tsec w">Zəif mövzular · ' + wkN.length + " <span>60%-dən aşağı</span></div>" +
                       '<div class="card pad0">' + wkN.map(topicRow).join("") + "</div>"
-                    : '<div class="ok">' + ic("check") + "<span>Zəif mövzu yoxdur — hamısı 60%-dən yuxarı.</span></div>") +
+                    : '<div class="ok">' + ic("check") + "<span>" + (lowW.length
+                        ? "6+ cavablı mövzularda zəif yoxdur."
+                        : "Zəif mövzu yoxdur — hamısı 60%-dən yuxarı.") + "</span></div>") +
                   (mdN.length
                     ? '<div class="tsec">Təkrar lazımdır · ' + mdN.length + " <span>60–79%</span></div>" +
                       '<div class="card pad0">' + mdV.map(topicRow).join("") +
@@ -7180,16 +7195,22 @@
         } else {
           h2 += '<div class="card"><p class="muted" style="margin:0">Hər mövzu üzrə ' +
             "ən azı " + minA + " cavab yığılanda etibarlı mənzərə burada görünəcək. " +
-            (low.length ? "İlkin cavablar aşağıdakı bölmədədir." : "") + "</p></div>";
+            (low.length ? "Az cavablı mövzular aşağıdakı bölmədədir." : "") + "</p></div>";
         }
-        if (low.length) {
+        /*  942 (B8): 6-dan az cavab - «zəif» hokmu yoxdur.  60 %-den asagi olanlar ACIQ «Əlavə yoxlayın»
+            bolmesindedir (faiz + cavab sayi; sagird ve valideyn eyni movzunu faizsiz gorur), qalanlar yigilmis.  */
+        if (lowW.length) {
+          h2 += '<div class="tsec" id="tChk">Əlavə yoxlayın · ' + lowW.length + " <span>6 cavabdan az, 60%-dən aşağı</span></div>" +
+            '<div class="card pad0">' + lowW.map(topicRow).join("") + "</div>";
+        }
+        if (lowR.length) {
           h2 += '<details class="more filt" style="margin-top:10px">' +
             "<summary>Az məlumatlı mövzular " +
-              '<span class="fn">' + low.length + "</span></summary>" +
-            '<div class="card pad0" style="margin-top:10px">' + low.map(function (t) {
+              '<span class="fn">' + lowR.length + "</span></summary>" +
+            '<div class="card pad0" style="margin-top:10px">' + lowR.map(function (t) {
               return '<div class="trow"><div class="g"><b>' + esc(t.name) + "</b>" +
                 "<i>" + esc(t.subject) + " · " + t.correct + " / " + t.total +
-                ' · <span class="lowtag">az məlumat</span></i></div>' +
+                ' · <span class="lowtag">' + Number(t.total) + " cavab əsasında</span></i></div>" +
                 '<span class="pctv">' + pct(t.ratio) + "%</span></div>";
             }).join("") + "</div></details>";
         }
@@ -8069,7 +8090,8 @@
         var names = (x.done_names || []).slice(0, 4).map(esc).join(", ");
         return '<div class="hwrow" data-hwid="' + esc(x.id) + '">' +
           '<div class="b"><b>' + esc(x.body) + "</b><i>" +
-            [x.student ? "yalnız " + esc(x.student) : "bütün qrup",
+            [HAL[x.hal] ? '<span class="hal ' + esc(x.hal) + '">' + HAL[x.hal] + "</span>" : "",   //  942 (B7 qayda 6)
+             x.student ? "yalnız " + esc(x.student) : "bütün qrup",
              x.due ? "son tarix " + esc(hwDate(x.due)) : "",
              tot ? (done + " / " + tot + " etdi" + (names ? " — " + names : "")) : ""]
               .filter(Boolean).join(" · ") + "</i></div>" +
@@ -8220,8 +8242,10 @@
             ? '<span class="pill solo">' + ic("person") +
               "yalnız " + esc(a.student || "bir şagird") + "</span>"
             : "") +
-          '<span class="pill' + (open ? " on" : "") + '">' +
-            (open ? "Aktiv" : "Bağlı") + "</span>" +
+          //  942 (B7 qayda 6): veziyyet serverden - sagird ve valideyn ile eyni soz (planlaşdırılıb yalniz burada)
+          (HAL[a.hal]
+            ? '<span class="pill hal ' + esc(a.hal) + (a.hal === "gozleyir" ? " on" : "") + '">' + HAL[a.hal] + "</span>"
+            : '<span class="pill' + (open ? " on" : "") + '">' + (open ? "Aktiv" : "Bağlı") + "</span>") +
           '<button class="btn sm ghost icon" data-del="' + esc(many ? a.ids.join(",") : a.id) + '" data-n="' + done + '" data-t="' + tot + '" ' +
             'title="Tapşırığı götür — yazılmış nəticələr qalır" aria-label="Tapşırığı götür">' + ic("x") + "</button>" +
         "</div>" +

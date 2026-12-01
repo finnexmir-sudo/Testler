@@ -48,10 +48,11 @@ insert into public.students (id, account_id, class_id, created_by, full_name, di
 
 --  test lazimdir (attempts.test_id not null)
 insert into public.tests (id, owner_type, owner_id, program_id, subject_id, title, status)
-select '77700000-0000-0000-0000-0000000163a1','educator',
-       '11110000-0000-0000-0000-0000000163a1', p.id, s.id, 'Lider testi', 'published'
-  from public.programs p, public.subjects s
+select ('77700000-0000-0000-0000-0000000163a' || g)::uuid,'educator',
+       '11110000-0000-0000-0000-0000000163a1', p.id, s.id, 'Lider testi ' || g, 'published'
+  from public.programs p, public.subjects s, generate_series(1, 4) g
  where p.slug = 'ibtidai' and s.slug = 'riyaziyyat';
+--  942 (B7): «en azi 3 test» = 3 FERQLI test (eyni testin tekrari sayilmir) - her cehd ayri testde
 
 do $$
 declare
@@ -70,7 +71,7 @@ begin
   loop
     for i in 1..r.n loop
       insert into public.attempts (student_id, test_id, status, percent, finished_at)
-      values (r.sid, '77700000-0000-0000-0000-0000000163a1', 'submitted', r.pct,
+      values (r.sid, ('77700000-0000-0000-0000-0000000163a' || i)::uuid, 'submitted', r.pct,
               now() - (i || ' days')::interval);
     end loop;
   end loop;
@@ -121,7 +122,7 @@ begin
   loop
     for i in 1..3 loop
       insert into public.attempts (student_id, test_id, status, percent, finished_at)
-      values (r.sid, '77700000-0000-0000-0000-0000000163a1', 'submitted', r.pct, now() - (i || ' days')::interval);
+      values (r.sid, ('77700000-0000-0000-0000-0000000163a' || i)::uuid, 'submitted', r.pct, now() - (i || ' days')::interval);
     end loop;
   end loop;
 end $$;
@@ -181,7 +182,7 @@ begin
   loop
     for i in 1..3 loop
       insert into public.attempts (student_id, test_id, status, percent, finished_at)
-      values (r.sid, '77700000-0000-0000-0000-0000000163a1', 'submitted', r.pct,
+      values (r.sid, ('77700000-0000-0000-0000-0000000163a' || i)::uuid, 'submitted', r.pct,
               now() - (i || ' days')::interval);
     end loop;
   end loop;

@@ -309,6 +309,11 @@ select 'ffff0000-0000-0000-0000-0000000000fa','educator',
        '11110000-0000-0000-0000-0000000000fa','V testi', p.id, sub.id,
        50, false, 'published'
   from public.programs p, public.subjects sub limit 1;
+--  942 (B7): 45 gun evvelki netice BASQA testdedir - eyni testin tekrari «son 30 gun»e ilk cehd kimi dusmur
+insert into public.tests (id, owner_type, owner_id, title, program_id, subject_id, pass_percent, is_free, status)
+select 'ffff0000-0000-0000-0000-0000000000fb','educator', '11110000-0000-0000-0000-0000000000fa','V testi 2', p.id, sub.id,
+       50, false, 'published'
+  from public.programs p, public.subjects sub limit 1;
 insert into public.attempts (student_id, test_id, status, score, max_score,
                              percent, started_at, finished_at, duration_sec)
 select s.id, 'ffff0000-0000-0000-0000-0000000000fa', 'submitted', 8, 10, 80,
@@ -316,7 +321,7 @@ select s.id, 'ffff0000-0000-0000-0000-0000000000fa', 'submitted', 8, 10, 80,
   from public.students s where s.full_name = 'Ayan Qasimova';
 insert into public.attempts (student_id, test_id, status, score, max_score,
                              percent, started_at, finished_at, duration_sec)
-select s.id, 'ffff0000-0000-0000-0000-0000000000fa', 'submitted', 6, 10, 60,
+select s.id, 'ffff0000-0000-0000-0000-0000000000fb', 'submitted', 6, 10, 60,
        now() - interval '45 days', now() - interval '45 days', 600
   from public.students s where s.full_name = 'Ayan Qasimova';
 

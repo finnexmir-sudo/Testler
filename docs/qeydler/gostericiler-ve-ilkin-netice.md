@@ -164,3 +164,34 @@ RPC-lər onu çağırır — iki yerdə ayrı düstur yazmaq mümkün olmur. Bu,
 3. Üç tətbiqdə etiketlər: dövr yazılır («son 30 gün» / «bütün dövr»), «Əlavə yoxlayın · N cavab əsasında», dörd vəziyyət adı.
 4. e2e: `e2e_sira2` genişlənir — eyni şagird üçün müəllim kartı, şagird ana ekranı və valideyn paneli eyni rəqəmi göstərir.
 5. Canlı: db faylı + `canli_yoxla.sql` sətri, istifadəçi işlədir; sonra «canlıya at».
+
+---
+
+## Samir qərarı (01.12) və icra — db/942
+
+Samir təsdiqlədi, GPT-nin cavabı gözlənilmir. Qərar:
+
+1. **Test sayı** — fərqli testlər; təkrar cəhd ayrıca: «N test · M təkrar cəhd».
+2. **Ortalama** — hər testin ilk cəhdi. Ən yaxşı nəticə testin öz sətrində/səhifəsində.
+3. **Diaqnostika və gündəlik məşq** ortalamaya və test sayına düşmür, ayrıca blokda qalır.
+4. **Zəif mövzu** — bütün ekranlarda: < 60 % və ≥ 6 cavab. Azdırsa: şagird və valideyn faizsiz «Əlavə yoxlayın · N cavab əsasında»; müəllim faizi cavab sayı ilə. `min_topic_answers` və `alert_weak_min` bir sabitdə.
+5. **Abunəsiz hesab** — beta dövründə tarixçə kəsilmir, üç ekran bütün dövrü görür. Ödənişdən sonrakı qayda ayrıca qərardır.
+6. **Tapşırıq vəziyyəti** — planlaşdırılıb (yalnız müəllim) / gözləyir / gecikib / edilib; müəllim, şagird, valideyn; yazılı tapşırıqlar daxil. Siqnallardakı «vaxtı çatmış» = «gecikib».
+
+### Necə qurulub (bir qayda — bir funksiya)
+
+| Qayda | Server | Kim oxuyur |
+|---|---|---|
+| 1–3 | `app.v_test_neticesi` (hər şagird+test üçün ilk təhvil verilmiş cəhd, diaqnostik test yox) → `app.m_test_xulase` (n/tests, repeats, avg, n30, avg30), `app.student_trend` | `rpc_student_tests.stats`, `rpc_student_report.summary/trend`, `rpc_parent_home.summary`, `rpc_class_report`, `rpc_class_students`, `rpc_groups_summary`, `rpc_home` (stats, top, alerts), `rpc_class_alerts`; tapşırıq sətrinin «orta»sı (`rpc_class_assignments`) da ilk cəhd |
+| 4 | `app.weak_min_answers()` = 6; `alert_weak_min` və `min_topic_answers` onu qaytarır. `app.m_zeif_movzular(şagird, limit, faiz)` — əsaslılar əvvəl, az cavablıda faiz yalnız müəllimə | şagird ana ekranı, valideyn (eyni siyahı, eyni sıra); müəllim kartı (`topics` + `firm_answers`), Siqnallar/İcmal/#/zm (`alert_weak_min`) |
+| 4 (ayrıca) | `app.diag_per_topic()` = 3 — diaqnostikanın «mövzuya 3 sual» quruluşu; zəif hökm həddi deyil | `app.diag_topics`, `rpc_diagnostic_options` |
+| 5 | `app.beta_full_history()` = true (bir açar), `app.history_since(paid)` | `rpc_student_report`, `rpc_class_report`, `rpc_class_students`. Abunə **qapıları** (mövzu təhlili, gedişat, siqnallar) dəyişməyib |
+| 6 | `app.tapsiriq_hali(açılır, son tarix, edilib)`; yazılı tapşırığın son tarixi gündür — `app.gun_sonu` (Bakı) | `rpc_student_tests`, `rpc_parent_home`, `rpc_student_homework`, `rpc_homework_list`, `rpc_class_assignments` (`hal`), `rpc_home.hw_alerts` |
+
+Qoruyucu: `db/test/smoke_gostericiler.sql` — bir şagird (təkrar cəhd + diaqnostika, 3/5/6/10 cavablı mövzular, 3 test və 3 yazılı tapşırıq) üçün 10 RPC eyni rəqəmi qaytarmalıdır; abunəli və abunəsiz hesab. Yeni RPC eyni göstəricini qaytaranda bura əlavə olunur.
+
+### Bilərəkdən toxunulmayanlar (açıq)
+
+- **Ailə yolu (müəllimsiz) «Diqqət»** — `rpc_family_summary`: < 70 %, son 45 gün, gündəlik məşq cavabları daxil. Ayrı məhsul modelidir (mənimsəmə); bu qaydaya keçsinmi — ayrıca qərar.
+- **Dərs məşqinin vəziyyəti** (`mesq_assignments`) — «Yazılı tapşırıqlar da daxildir» deyilib, məşq deyilməyib; dörd ad məşqə tətbiq olunmayıb.
+- **Uyğunsuzluq 5, 6, 9, 10** (səhv dəftərində «gözləyir», gedişatın hədləri, siyahı limitləri, ardıcıl gün) — bu qərara daxil deyil. **8** (paylaşım kartı «dekabr») — kart indi «son 30 gün» / «bütün dövr» yazır.

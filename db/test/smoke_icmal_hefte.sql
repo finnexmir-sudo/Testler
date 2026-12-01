@@ -42,7 +42,8 @@ insert into public.attempts (student_id, test_id, class_id, status, started_at, 
   ('5555000e-0000-0000-0000-000000000001','7777000e-0000-0000-0000-000000000001','cccc0000-0000-0000-0000-0000000000e1','submitted', now() - interval '2 days', now() - interval '2 days', 8, 10, 80),
   ('5555000e-0000-0000-0000-000000000002','7777000e-0000-0000-0000-000000000001','cccc0000-0000-0000-0000-0000000000e1','submitted', now() - interval '1 day',  now() - interval '1 day',  6, 10, 60),
   ('5555000e-0000-0000-0000-000000000003','7777000e-0000-0000-0000-000000000002','cccc0000-0000-0000-0000-0000000000e1','submitted', now() - interval '10 days', now() - interval '10 days', 5, 10, 50),
-  ('5555000e-0000-0000-0000-000000000003','7777000e-0000-0000-0000-000000000002','cccc0000-0000-0000-0000-0000000000e1','submitted', now() - interval '21 days', now() - interval '21 days', 1, 10, 10);
+  --  942 (B7): bu cehd T1-dedir - eyni testin (T2) tekrari olsaydi orta / saya ilk cehd kimi dusmezdi
+  ('5555000e-0000-0000-0000-000000000003','7777000e-0000-0000-0000-000000000001','cccc0000-0000-0000-0000-0000000000e1','submitted', now() - interval '21 days', now() - interval '21 days', 1, 10, 10);
 
 set role authenticated;
 set request.jwt.claim.sub = '11110000-0000-0000-0000-0000000000e1';
@@ -74,7 +75,8 @@ reset role; reset request.jwt.claim.sub;
 
 -- =====================================================================
 --  3. (201) topics: qrup + movzu uzre zeif yigimi
---     S Bir 1/5, S Iki 2/5 (zeif), S Uc 5/5 -> weak_n 2, n 3, orta 53
+--     S Bir 1/6, S Iki 2/6 (zeif), S Uc 6/6 -> weak_n 2, n 3, orta 50
+--     942 (B8): zeif hokmu >= 6 cavab (evvel 5) - fikstur 6 cavaba qalxib
 -- =====================================================================
 --  topics yalniz abuneli hesabda (siqnallar kimi)
 insert into public.subscriptions (account_id, plan_id, status, current_period_end)
@@ -84,9 +86,9 @@ insert into public.attempt_answers (attempt_id, question_id, topic_id, selected_
 select a.id, q.id,
        (select id from public.topics where parent_id is not null limit 1),
        '{}', q.k <= x.okn, 0, 'x', '', now()
-  from (values ('5555000e-0000-0000-0000-000000000001'::uuid, 1), ('5555000e-0000-0000-0000-000000000002'::uuid, 2), ('5555000e-0000-0000-0000-000000000003'::uuid, 5)) x(sid, okn)
+  from (values ('5555000e-0000-0000-0000-000000000001'::uuid, 1), ('5555000e-0000-0000-0000-000000000002'::uuid, 2), ('5555000e-0000-0000-0000-000000000003'::uuid, 6)) x(sid, okn)
   join lateral (select id from public.attempts a2 where a2.student_id = x.sid order by finished_at desc limit 1) a on true
-  cross join (select id, row_number() over (order by id) k from (select id from public.questions where owner_type = 'platform' order by id limit 5) z) q;
+  cross join (select id, row_number() over (order by id) k from (select id from public.questions where owner_type = 'platform' order by id limit 6) z) q;
 set role authenticated;
 set request.jwt.claim.sub = '11110000-0000-0000-0000-0000000000e1';
 do $$
@@ -96,7 +98,7 @@ begin
   assert jsonb_typeof(v->'topics') = 'array', 'topics yoxdur: ' || coalesce((v->'topics')::text, 'null');
   assert jsonb_array_length(v->'topics') = 1, 'topics sayi: ' || (v->'topics')::text;
   tp := v->'topics'->0;
-  assert (tp->>'n') = '3' and (tp->>'weak_n') = '2' and (tp->>'avg') = '53', 'topics setri: ' || tp::text;
+  assert (tp->>'n') = '3' and (tp->>'weak_n') = '2' and (tp->>'avg') = '50', 'topics setri: ' || tp::text;
   assert jsonb_array_length(tp->'weak') = 2 and tp->'weak'->0->>'name' = 'S Bir', 'zeif adlar: ' || tp::text;
   assert (tp->>'class') = 'Qrup H' and (tp->>'subject_slug') is not null, 'qrup/fenn: ' || tp::text;
 end $$;

@@ -178,6 +178,12 @@ set request.jwt.claim.sub = '11110000-0000-0000-0000-0000000000e1';
 select public.rpc_homework_add('cccc0000-0000-0000-0000-0000000000e1', 'Bu gün üçün tapşırıq', (now() at time zone 'Asia/Baku')::date, null) \g /dev/null
 select pg_sleep(0.01) \g /dev/null
 select public.rpc_homework_add('cccc0000-0000-0000-0000-0000000000e1', 'Sabah üçün tapşırıq', (now() at time zone 'Asia/Baku')::date + 1, null) \g /dev/null
+--  942 (B7 qayda 6): Siqnal = GECIKMIS tapsiriq (son tarix kecib).  Bu gunku hele «gözləyir» -
+--  ona gore birincinin son tarixi dunene cekilir; bu gunku smoke_gostericiler-de yoxlanir.
+reset role; reset request.jwt.claim.sub;
+update public.homework set due = (now() at time zone 'Asia/Baku')::date - 1 where body = 'Bu gün üçün tapşırıq';
+set role authenticated;
+set request.jwt.claim.sub = '11110000-0000-0000-0000-0000000000e1';
 do $$
 declare r jsonb; h jsonb; d jsonb;
 begin
@@ -187,7 +193,7 @@ begin
   assert (h->>'done')::int = 0 and (h->>'total')::int = 2, 'hw done/total: ' || h->>'done' || '/' || h->>'total';
   assert jsonb_array_length(h->'undone') = 2, 'etmeyenler 2 olmalidir';
   d := public.rpc_home(null);
-  assert jsonb_array_length(d->'hw_alerts') = 1, 'siqnal: yalniz bu gunku (1), gelen: ' || jsonb_array_length(d->'hw_alerts');
+  assert jsonb_array_length(d->'hw_alerts') = 1, 'siqnal: yalniz gecikmis (1), gelen: ' || jsonb_array_length(d->'hw_alerts');
   assert d->'hw_alerts'->0->>'body' = 'Bu gün üçün tapşırıq', 'siqnal metni';
   assert (d->'hw_alerts'->0->>'undone')::int = 2, 'siqnalda etmeyen sayi';
 end $$;

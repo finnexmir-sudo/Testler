@@ -119,6 +119,8 @@
     return saat >= 1 ? saat + " saat qalıb" : "bu gün bitir";
   }
   //  Faizin rengi: valideyn rəqəmi yox, RENGI oxuyur
+  /*  942 (B7 qayda 6): tapsiriq veziyyeti - muellim ve sagird ile EYNI sozler (server app.tapsiriq_hali) */
+  var HAL = { planlasdirilib: "planlaşdırılıb", gozleyir: "gözləyir", gecikib: "gecikib", edilib: "edilib" };
   function faizSinif(p) {
     var n = Number(p);
     return n >= 80 ? "pv-h" : (n >= 60 ? "pv-m" : "pv-l");
@@ -349,10 +351,17 @@
        Valideyn "64%" gorende bunun yaxsi olub-olmadigini bilmir.
        "Kecen aya gore 8% yaxsilasib" ise derhal anlasilir. */
     out += '<div class="card sum">';
-    if (s.attempts30 > 0 && s.avg30 != null) {
+    /*  942 (B7): reqemler muellim kartı ve sagird ekrani ile EYNI funksiyadan (app.m_test_xulase) -
+        butun dovr, ferqli testler, her testin ILK cehdi, diaqnostika yox; tekrar cehd ayrica.
+        Kohne server (tests acari yoxdur) - evvelki «son 30 gun» setri.  */
+    var nT = s.tests != null ? Number(s.tests) || 0 : Number(s.attempts30) || 0;
+    var nR = Number(s.repeats) || 0;
+    var avgT = s.tests != null ? s.avg : s.avg30;
+    var sayT = "<b>" + nT + "</b> test" + (nR ? " · " + nR + " təkrar cəhd" : "");
+    if (nT > 0 && avgT != null) {
       out +=
-        '<div class="big ' + faizSinif(s.avg30) + '">' + Math.round(s.avg30) + "%</div>" +
-        "<p>Son 30 gündə <b>" + s.attempts30 + "</b> test yazıb.</p>";
+        '<div class="big ' + faizSinif(avgT) + '">' + Math.round(avgT) + "%</div>" +
+        "<p>" + (s.tests != null ? "Ortalama · " + sayT + " (bütün dövr)." : "Son 30 gündə " + sayT + " yazıb.") + "</p>";
       /*  932: gedisat muellimin sagird kartindaki ve Siqnallardaki ile EYNI dusturla
           (server app.student_trend: son 3 test / evvelki 3 test).  Evvel «keçən aya
           görə» idi - eyni gun muellim «geriləyir», valideyn «yaxşılaşıb» gorurdu.  */
@@ -376,16 +385,16 @@
       } else {
         out += '<p class="muted">Müqayisə üçün keçən ayın nəticəsi yoxdur.</p>';
       }
-    } else if (s.attempts30 > 0 && !d.paid) {
+    } else if (nT > 0 && !d.paid) {
       //  174: ABUNESIZ - «nə baş verib» qalir, «necədir» (ortalama,
       //  meyl) baglanir.  Yazi NEYTRALDIR: muellimin odemediyi kimi
       //  oxunan hec ne yazilmir - Bil10 muellimi oz musterisinin
       //  qarsisinda utandiran sey olmamalidir.
-      out += "<p>Son 30 gündə <b>" + s.attempts30 + "</b> test yazıb. " +
+      out += "<p>" + sayT + " yazıb. " +
         "Nəticələr aşağıdadır.</p>" +
         '<p class="muted">Ortalama və keçən ayla müqayisə abunə ilə açılır.</p>';
     } else {
-      out += '<p class="muted">Son 30 gündə test yazılmayıb.</p>';
+      out += '<p class="muted">Hələ test yazılmayıb.</p>';
     }
     out += "</div>";
 
@@ -465,7 +474,9 @@
       out += '<div class="card pad0">' + hwOpen.map(function (x) {
         return '<div class="row hwr">' +
           "<div><b>" + esc(x.body) + "</b>" +
-            "<i>" + [ "müəllimin tapşırığı", x.personal ? "yalnız ona" : "" ]
+            //  942 (B7 qayda 6): veziyyet - muellim ve sagird ile eyni soz
+            (x.hal === "gecikib" ? '<em class="tag late">gecikib</em>' : "") +
+            "<i>" + [ HAL[x.hal] && x.hal !== "gecikib" ? HAL[x.hal] : "", "müəllimin tapşırığı", x.personal ? "yalnız ona" : "" ]
               .filter(Boolean).map(esc).join(" · ") + "</i></div>" +
           (x.due ? '<span class="due">' + esc(hwDate(x.due)) + "</span>" : "") +
         "</div>";
@@ -474,7 +485,7 @@
           "<div><b>" + esc(p.title) + "</b>" +
             (p.fix ? '<em class="tag">düzəliş</em>' : "") +
             (p.diag ? '<em class="tag">diaqnostika</em>' : "") +
-            "<i>" + [ p.subject, (p.questions || 0) + " sual" ]
+            "<i>" + [ HAL[p.hal] || "", p.subject, (p.questions || 0) + " sual" ]
               .filter(Boolean).map(esc).join(" · ") + "</i></div>" +
           (p.closes_at
             ? '<span class="due' + (qalan(p.closes_at).indexOf("bitir") >= 0 ||
@@ -525,24 +536,27 @@
       out += "<h2>Zəif mövzular</h2>" +
         '<div class="card ok-box">' +
         ((d.results || []).length
-          ? "Zəif mövzu görünmür. Bir mövzu siyahıya düşmək üçün ən azı " +
-            "üç cavab lazımdır."
+          ? "Zəif mövzu görünmür."
           : "Test yazıldıqca burada hansı mövzunun axsadığı görünəcək.") +
         "</div>";
     } else if ((weak || []).length) {
-      out += "<h2>Zəif mövzular</h2><div class='card pad0'>" +
-        weak.map(function (w) {
-          //  941: az cavabli netice «ilkin»dir (muellim kartindaki kimi) + son yoxlama tarixi
-          var ilkin = w.firm === false;
-          return '<div class="row">' +
-            "<div><b>" + esc(w.topic) + "</b><i>" +
-              [ w.subject, w.answers + " cavab" + (ilkin ? " · ilkin nəticə" : ""),
-                w.last_at ? "son yoxlama " + dateAz(w.last_at) : "" ].filter(Boolean).map(esc).join(" · ") +
-            "</i></div>" +
-            '<span class="pct ' + faizSinif(w.percent) + '">' +
-              Math.round(w.percent) + "%</span>" +
-          "</div>";
-        }).join("") + "</div>";
+      /*  942 (B8): «zəif» yalniz >= 6 cavabda (server firm).  Az cavabli movzu FAIZSIZ - «Əlavə yoxlayın ·
+          N cavab əsasında» (sagird ekrani ile eyni soz; muellim faizi cavab sayi ile gorur).  */
+      var wRow = function (w) {
+        var firm = w.firm !== false && w.percent != null;
+        return '<div class="row">' +
+          "<div><b>" + esc(w.topic) + "</b><i>" +
+            [ w.subject, w.answers + " cavab əsasında",
+              w.last_at ? "son yoxlama " + dateAz(w.last_at) : "" ].filter(Boolean).map(esc).join(" · ") +
+          "</i></div>" +
+          (firm ? '<span class="pct ' + faizSinif(w.percent) + '">' + Math.round(w.percent) + "%</span>"
+                : '<span class="chk">Əlavə yoxlayın</span>') +
+        "</div>";
+      };
+      var wF = weak.filter(function (w) { return w.firm !== false && w.percent != null; });
+      var wL = weak.filter(function (w) { return !(w.firm !== false && w.percent != null); });
+      if (wF.length) out += "<h2>Zəif mövzular</h2><div class='card pad0'>" + wF.map(wRow).join("") + "</div>";
+      if (wL.length) out += '<h2 id="wChkH">Əlavə yoxlayın</h2><div class="card pad0" id="wChk">' + wL.map(wRow).join("") + "</div>";
     }
 
     /* ---- kecilen dersler ---- */

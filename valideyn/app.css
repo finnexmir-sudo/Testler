@@ -303,3 +303,6 @@ a.btn{text-decoration:none}
 /* 936: ders mesqi - bir setir */
 .mqline{margin-top:10px;font-size:14.5px;line-height:1.45}
 .mqline b{color:var(--brand,#0f7b6c)}
+/* 942 (B7/B8): gecikmis tapsiriq ve az cavabli movzu */
+.row .tag.late{background:var(--err-tint, #fef3f2);color:var(--err, #b42318)}
+.row .chk{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--warn, #b54708);white-space:nowrap}

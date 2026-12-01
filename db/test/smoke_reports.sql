@@ -82,7 +82,8 @@ begin
   v := public.rpc_class_report('cccc0000-0000-0000-0000-000000000001');
   assert (v->>'paid')::boolean = false, 'paid bayragi sehv';
   assert v->'topics' = 'null'::jsonb, 'PULSUZ hesabda movzu analizi qaytarildi!';
-  assert v->>'since' is not null, 'pulsuz hedd tarixi gostrilmir';
+  --  942 (B7 qayda 5): beta dovrunde tarixce kesilmir - since yoxdur
+  assert (v->>'since' is null) = app.beta_full_history(), 'pulsuz hedd tarixi: beta acari ile uygun deyil';
 
   s := v->'summary';
   assert (s->>'students')::int = 2, format('sagird sayi: %s', s->>'students');
@@ -118,7 +119,7 @@ do $$
 declare v jsonb; a jsonb; k jsonb;
 begin
   v := public.rpc_class_students('cccc0000-0000-0000-0000-000000000001');
-  assert (v->>'paid')::boolean = false and v->>'since' is not null, '205 paid/since';
+  assert (v->>'paid')::boolean = false and (v->>'since' is null) = app.beta_full_history(), '205 paid/since (942: beta - kesilmir)';
   assert jsonb_array_length(v->'students') = 2, '205 sagird sayi';
   select x into a from jsonb_array_elements(v->'students') x where x->>'display_name'='Aysu M.';
   select x into k from jsonb_array_elements(v->'students') x where x->>'display_name'='Kenan A.';

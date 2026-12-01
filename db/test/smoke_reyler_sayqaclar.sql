@@ -74,9 +74,11 @@ do $$
 declare v jsonb;
 begin
   v := public.rpc_student_tests(public.rpc_student_login('RSAYAN41')->>'token');
-  assert (v->'stats'->>'n')::int = 3 and (v->'stats'->>'avg')::int = 80, '1 stats: ' || coalesce(v->>'stats', 'yox');
+  --  942 (B7): uc cehd EYNI testdedir -> 1 test, 2 tekrar cehd, orta = ilk cehd (60)
+  assert (v->'stats'->>'n')::int = 1 and (v->'stats'->>'repeats')::int = 2 and (v->'stats'->>'avg')::int = 60,
+         '1 stats: ' || coalesce(v->>'stats', 'yox');
 end $$;
-\echo 'OK  1 · stats: 3 tehvil verilmis cehd, orta 80; yarimciq sayilmir'
+\echo 'OK  1 · stats: eyni testde 3 cehd = 1 test + 2 tekrar, orta ilk cehd (942); yarimciq sayilmir'
 
 --  2
 set role authenticated;
@@ -117,8 +119,9 @@ begin
   assert jsonb_array_length(w) = 2, '3 iki zeif movzu: ' || coalesce(w::text, 'null');
   assert (w->0->>'firm')::boolean and (w->0->>'answers')::int = 10 and (w->0->>'percent')::int = 40,
          '3 birinci esasli movzu (10 cavab, 40%): ' || w->>0;
-  assert not (w->1->>'firm')::boolean and (w->1->>'answers')::int = 3 and (w->1->>'percent')::int = 0
-         and w->1->>'last_at' is not null, '3 ikinci ilkin (3 cavab, 0%), last_at var: ' || w->>1;
+  --  942 (B8): az cavabli movzu valideyne FAIZSIZ gelir («Əlavə yoxlayın»)
+  assert not (w->1->>'firm')::boolean and (w->1->>'answers')::int = 3 and w->1->'percent' = 'null'::jsonb
+         and w->1->>'last_at' is not null, '3 ikinci az cavabli (3 cavab, faizsiz), last_at var: ' || w->>1;
 end $$;
 \echo 'OK  3 · valideyn: esasli 40% (10 cavab) ilkin 0%-den (3 cavab) evvel; firm, last_at'
 \echo 'REYLER SAYQACLAR: HAMISI KECDI'

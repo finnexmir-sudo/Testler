@@ -53,28 +53,38 @@ insert into public.students (id, account_id, class_id, created_by, full_name, di
 --    Saleh: 88,85,82 sonra 60,55,50 -> gerileme (85 -> 55)
 --    Aysu:  92,95,91                -> ulduz
 --    Nihad: 40,45                   -> az melumat, SUSMALIDIR
+--  942 (B7): gedisat FERQLI testlerin ilk cehdinden sayilir - her cehd ayri testdedir
+--  (evvel hamisi riy-3-vurma-1 idi; indi eyni testin tekrari gedisat yaratmir).
 do $$
-declare v_t uuid; v_p numeric; i int := 0;
+declare v_t uuid; v_ts uuid[]; v_p numeric; i int := 0;
 begin
   select id into v_t from public.tests where slug = 'riy-3-vurma-1';
+  for i in 1..6 loop
+    insert into public.tests (owner_type, owner_id, program_id, subject_id, title, status)
+    select 'educator', '11110000-0000-0000-0000-0000000000c1', t.program_id, t.subject_id, 'Siqnal testi ' || i, 'published'
+      from public.tests t where t.id = v_t returning id into v_t;
+    v_ts := v_ts || v_t;
+    select id into v_t from public.tests where slug = 'riy-3-vurma-1';
+  end loop;
+  i := 0;
   foreach v_p in array array[88,85,82,60,55,50] loop
     i := i + 1;
     insert into public.attempts (test_id, student_id, status, percent, finished_at)
-    values (v_t, '5555000c-0000-0000-0000-000000000001', 'submitted', v_p,
+    values (v_ts[i], '5555000c-0000-0000-0000-000000000001', 'submitted', v_p,
             now() - interval '30 days' + (i || ' days')::interval);
   end loop;
   i := 0;
   foreach v_p in array array[92,95,91] loop
     i := i + 1;
     insert into public.attempts (test_id, student_id, status, percent, finished_at)
-    values (v_t, '5555000c-0000-0000-0000-000000000002', 'submitted', v_p,
+    values (v_ts[i], '5555000c-0000-0000-0000-000000000002', 'submitted', v_p,
             now() - interval '20 days' + (i || ' days')::interval);
   end loop;
   i := 0;
   foreach v_p in array array[40,45] loop
     i := i + 1;
     insert into public.attempts (test_id, student_id, status, percent, finished_at)
-    values (v_t, '5555000c-0000-0000-0000-000000000003', 'submitted', v_p,
+    values (v_ts[i], '5555000c-0000-0000-0000-000000000003', 'submitted', v_p,
             now() - interval '10 days' + (i || ' days')::interval);
   end loop;
 end $$;

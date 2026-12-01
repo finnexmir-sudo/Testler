@@ -191,14 +191,25 @@ end $$;
 --  5. Zeif movzu: <60% ve ABUNƏSIZ - hesab abunəli olsa da eyni netice
 -- =====================================================================
 do $$
-declare tok text; v jsonb; w jsonb;
+declare tok text; v jsonb; w jsonb; e record;
 begin
   tok := public.rpc_student_login('AYGSAG01')->>'token';
   v := public.rpc_student_tests(tok);
   assert jsonb_array_length(v->'weak') = 1, format('zeif movzu sayi: %s', v->'weak');
   w := v->'weak'->0;
   assert w->>'topic' = 'Vurma və bölmə', format('zeif movzu adi: %s', w->>'topic');
-  assert (w->>'percent')::numeric between 28 and 30, format('zeif movzu faizi: %s', w->>'percent');
+  --  Faiz bankdaki testin terkibinden asilidir (evvel sabit 28-30 gozlenirdi, bank deyisende yixildi).
+  --  Indi gozlenti cavablardan hesablanir; 942 (B8): >= 6 cavabda faiz, azdirsa faizsiz.
+  select count(*) as n, round(count(*) filter (where aa.is_correct) * 100.0 / count(*), 0) as p
+    into e
+    from public.attempt_answers aa join public.attempts a on a.id = aa.attempt_id
+    join public.students st on st.id = a.student_id and st.login_code = 'AYGSAG01'
+    join public.topics t on t.id = aa.topic_id and t.name = 'Vurma və bölmə'
+   where a.status = 'submitted';
+  assert (w->>'answers')::int = e.n, format('cavab sayi: %s / %s', w->>'answers', e.n);
+  assert case when e.n >= app.weak_min_answers() then (w->>'percent')::numeric = e.p and (w->>'firm')::boolean
+              else w->'percent' = 'null'::jsonb and not (w->>'firm')::boolean end,
+         format('zeif movzu faizi: %s (gozlenen %s, %s cavab)', w->>'percent', e.p, e.n);
 end $$;
 \echo 'OK  5 · zeif movzu (<60%) tapılır, abunə olsa belə bloklanmır'
 
