@@ -189,12 +189,15 @@ with sync_playwright() as pw:
     try:
         sp.wait_for_function(
             "() => { const t = document.body.textContent;"
-            " return t.includes('Zəif mövzular') && t.includes('Səhv dəftəri')"
+            " return (t.includes('Zəif mövzular') || t.includes('Əlavə yoxlayın')) && t.includes('Səhv dəftəri')"
             " && t.includes('Mövzu məşqi'); }", timeout=15000)
     except Exception:
         pass
     st = sp.evaluate("document.body.textContent")
-    ok("Zəif mövzular" in st and "Səhv dəftəri" in st and "Mövzu məşqi" in st, "zeif movzu, sehv defteri, movzu mesqi kartlari")
+    #  942 (B8): Ayanin zeif movzulari diaqnostikadandir (movzuya 3 cavab) - «Əlavə yoxlayın · 3 cavab əsasında», faizsiz
+    ok(("Zəif mövzular" in st or "Əlavə yoxlayın" in st) and "Səhv dəftəri" in st and "Mövzu məşqi" in st,
+       "zeif movzu / elave yoxlayin, sehv defteri, movzu mesqi kartlari")
+    ok("3 cavab əsasında" in st and not sp.locator("#wChk .best.bl").count(), "az cavabli movzu faizsiz ve qirmizisiz")
 
     print("D · Valideyn kimi bax")
     vp = page(ctx, 390, 844)
