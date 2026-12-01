@@ -13832,9 +13832,19 @@
         bellDot(v ? (v.alerts ? v.alerts.length : 0) + (v.hw_alerts ? v.hw_alerts.length : 0) : 0);
       }).catch(function () {});
     }).catch(function (e) {
-      if (e && e.status === 401) { sb.signOut().then(function () { screenAuth("in"); }); return; }
+      if (e && e.status === 401) {
+        sb.signOut().then(function () { if (/^#\/demo\b/.test(location.hash || "")) demoTeze(); else screenAuth("in"); });
+        return;
+      }
       show(msg("err", fail(e)));
     });
+  }
+  //  01.12 (A2): kohne numune sessiyasini sessizce at, yenisini ac (#/demo)
+  function demoTeze() {
+    var b = document.getElementById("demoBar"); if (b) b.remove();
+    markDemo(false);
+    try { history.replaceState(null, "", location.pathname + location.search + "#/demo"); } catch (e) {}
+    sb.signOut().catch(function () {}).then(function () { screenDemo(); });
   }
 
   /*  HESABSIZ SESSIYA (203).  Canlida: muellim numuneye girib, nusxe
@@ -13907,7 +13917,12 @@
   /* Sessiya bitende hec bir ekranda dalana diranmirik - giris ekrani
      xos xeberdarliqla acilir */
   window.addEventListener("sb:sessionend", function () {
+    /*  01.12 (ortaq qerar, A2): NUMUNE sessiyasi bitibse (dunen acilmis «Müəllim kimi bax») giris formasi
+        yox - kohne sessiya SESSIZCE atilir, yeni numune acilir.  Numunenin parolu yoxdur, «yenidən daxil
+        olun» ziyaretci ucun dalan idi.  Real muellim sessiyasinda davranis deyismir.  */
+    var demo = !!(ACC && ACC.is_demo) || /^#\/demo\b/.test(location.hash || "");
     CTX = null; ACC = null;
+    if (demo) { demoTeze(); return; }
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
     screenAuth("in", msg("warn",
       "Sessiyanız bitdi — təhlükəsizlik üçün yenidən daxil olun."));

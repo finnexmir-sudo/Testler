@@ -160,3 +160,11 @@ Qalan (audit planı): Bələdçi yeni ekranlarla (2-ci addım); başlanğıc hun
 3. **Alıcıların düzgünlüyü** — **bağlandı (yuxarı, Sıra 3)**. Əvvəlki siyahı: tövsiyədəki şagirdlərə hədəfli tapşırıq: seçim, saxlama (tapşırıq modeli indi yalnız qrup / tək şagird) və şagirdin gördüyü tapşırıqlar birlikdə; şəxsi testin səhvən qrupa verilməsinin qarşısı.
 4. **İlk istifadə** — boş qrupda «Şagird əlavə et»; yapışdırma ilə toplu əlavə; kodların toplu kopyası və çapı; başlanğıc kartı işlək yola; qrupun sinfinə uyğun test; server xəta mətnlərində diakritika.
 5. **Telefon** — başlıq bloku, şagird Xülasəsi, bölmələrarası keçidlər; təkrar yollar azalır, yerində olan «Təkrar ver» qalır.
+
+## Ortaq qərar — 30.11 (Samir + ChatGPT + Claude chat), canlı v=917 üzərində
+
+Qayda: yeni funksiya yox, ödənişə toxunma yox; hər xəta əvvəl yerli mühitdə təkrarlanır; hər bənd ayrıca commit.
+
+| # | Nə dəyişdi | Necə yoxlandı | Canlıda? |
+|---|---|---|---|
+| A2 | **Bitmiş nümunə sessiyası.** Təkrarlandı: köhnə (vaxtı keçmiş, yenilənməyən) sessiya ilə `#/demo` → «Sessiyanız bitdi — təhlükəsizlik üçün yenidən daxil olun» + giriş forması (nümunənin parolu yoxdur — dalan). İndi nümunə sessiyası bitəndə (`sb:sessionend` və ya açılışda 401) köhnə sessiya səssizcə atılır, **yeni nümunə açılır** (`demoTeze()`). Real müəllim sessiyasında davranış dəyişməyib — «Sessiyanız bitdi» + giriş | `test/e2e_demo_bitmis.py` (yeni, `run_e2e.sh`-da): A — köhnə sessiya → yeni nümunə, yeni anonim istifadəçi; B — real müəllim → giriş forması. `e2e_jeton`, `e2e_numune` keçir | yox (budaq) |
