@@ -125,7 +125,10 @@ with sync_playwright() as pw:
     #  CSS boyuk herf edir - textContent oxunur
     pt = pg.evaluate("document.querySelector('#prep').textContent")
     ok("Etməyənlər" in pt and "4/12" in pt, "bu gunun dersi: 4 nefer etmeyib", pt[:160].replace("\n", " "))
-    ok(pg.locator(".stu").count() == 12, "12 sagird")
+    #  siyahi hisse-hisse cizilir - saymazdan evvel tam gelsin (bir defe 11-de sayilib yixilmisdi)
+    try: pg.wait_for_function("document.querySelectorAll('.stu').length >= 12", timeout=10000)
+    except Exception: pass
+    ok(pg.locator(".stu").count() == 12, "12 sagird", pg.locator(".stu").count())
     pg.click("#gTabs [data-v='p']"); pg.wait_for_selector(".plan .plhead", timeout=15000)
     ok("9 /" in pg.inner_text(".plan .plhead"), "planda 9 movzu kecilib", pg.inner_text(".plan .plhead"))
     #  zolaq her ekranda qalir

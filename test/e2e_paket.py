@@ -4,6 +4,7 @@
 import sys
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
+from _qurulum import gorunur
 
 PANEL  = "http://127.0.0.1:8010/muellim/index.html?yeni=0"
 #  kohne muellim ekrani (?yeni=0): test o ekran ucun yazilib; yeni dizayni e2e_qrup_sekme, e2e_kecid, e2e_sira* yoxlayir
@@ -175,7 +176,8 @@ with sync_playwright() as pw:
     gp.wait_for_timeout(4000)                 # «yavas yazan muellim»
     gp.fill("#pass", "parol1234")
     gp.click("#btnAuth")
-    gp.wait_for_selector("#groups", timeout=15000)
+    #  panel acildi: qrup varsa #groups, yoxdursa «Başlanğıc» karti (#onb) - ikisi de olur
+    gorunur(gp, ["#groups", "#onb"], 15000)
     gp.wait_for_timeout(7000)
     pg2 = db("select n, ms_max from public.perf_days", one=True)
     ok(pg2 and pg2["n"] == 1, "girisden sonra da bir olcu yazilir", pg2)
