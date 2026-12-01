@@ -6831,6 +6831,7 @@
       //  942 (B8): 6-dan az cavabli, 60 %-den asagi - «Əlavə yoxlayın» (faiz + cavab sayi ile)
       var lowWeak = tlow.filter(function (t) { return Number(t.ratio) < 60 && t.id; })
         .sort(function (a, b) { return Number(a.ratio) - Number(b.ratio) || Number(b.total) - Number(a.total); });
+      var remAll = sweakAll.concat(lowWeak);
       var weak = (r.weak !== null && r.weak) ? r.weak : [];
       var at = r.attempts || [];
       /*  «Sehvler» reqemi UC yerde idi (sekme 10, Diqqet «10 sehv», dəftər «47 gozleyir») -
@@ -7079,10 +7080,11 @@
           '<div id="topicBox"></div>' +
           //  YENI: umumi «Zeif movzulardan test yig» duymesi GOTURULDU - iki fenn/sinif qarisanda xeta verirdi;
           //  hər mövzu sətrinin öz düyməsi var (sətrə basanda panel)
-          (!YENI && sweakAll.length
+          //  942 (B8): az cavabli zeif («Əlavə yoxlayın», mes. diaqnostikadan 3 cavab) da duser - yoxlama testi
+          (!YENI && remAll.length
             ? '<div class="spacer"></div>' +
               '<button class="btn go wide" id="btnRem">' + ic("gen") +
-              "Zəif mövzulardan test yığ (" + sweakAll.length + ")</button>"
+              (sweakAll.length ? "Zəif mövzulardan test yığ (" : "Yoxlanacaq mövzulardan test yığ (") + remAll.length + ")</button>"
             : "");
       }
       //  YENI: diaqnostika ve oyrenme terzi movzu sekilidir - Xulase qisa qalsin (23.10)
@@ -7593,7 +7595,7 @@
         } else { sTabTo("s"); to = $("btnFix"); }
         if (to && to.scrollIntoView) to.scrollIntoView({ block: "center" });
       });
-      on("btnRem", "click", function () { remedialGen(classId, sweakAll, YENI ? { id: id, name: s.full_name } : null); });
+      on("btnRem", "click", function () { remedialGen(classId, remAll, YENI ? { id: id, name: s.full_name } : null); });
 
       //  Sehvler uzerinde is: mehz sehv edilen suallardan ferdi test
       //  (Sehvler sekmesindeki #btnFix VE Diqqet kartindaki #vdF eyni is gorur)
