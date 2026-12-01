@@ -127,6 +127,8 @@ with sync_playwright() as pw:
     mt = sp.inner_text("#mistBox").replace("\n", " ")
     #  210: kart artiq MOVZU-MOVZU - «Kəsrlər — 3 sual gözləyir» + «Bağla»
     ok(str(NQ) in mt and "gözləyir" in mt and "sual işlə" in mt, "ev ekraninda defter karti (210)", mt[:90])
+    #  01.12 (A6): «mövzu təmizlənir» vədi yox - nə baş verdiyi yazılır
+    ok("bir həftə sonra bir də yoxlanır" in mt and "təmizlənir" not in mt, "defter metni durustdur (A6)", mt[:120])
     ok(sp.locator("#mistBox .mtop").count() >= 1, "movzu setri var (210)",
        sp.locator("#mistBox .mtop").count())
 

@@ -1631,7 +1631,8 @@
                       gozleyirdi, movzu setri ise bos idi - mətn olmayan
                       bir seyi ved edirdi (istifadeci gordu).  */
                   ? (tps.length
-                      ? "Mövzunu seç — bir neçə sual, hamısını düz cavablasan mövzu təmizlənir."
+                      //  01.12 (A6): «mövzu təmizlənir» YOX - duz cavablanan sual bir hefte sonra yeniden yoxlanir
+                      ? "Mövzunu seç — bir neçə sual. Düz cavabladığın sual bir həftə sonra bir də yoxlanır."
                       : "Səhvlərin burada toplanıb. Bir neçəsini indi işlə.")
                   //  211: secmek olmur - «Mövzunu seç» yazmaq ziddiyyet idi
                   : "Səhvlərin mövzu-mövzu toplanır. Məşq müəlliminin abunəsi ilə açılır.")
@@ -1913,7 +1914,8 @@
     show('<div class="card mqdone" style="text-align:center">' +
       "<h1>Məşq bitdi " + (p >= 80 ? "🎉" : "👍") + "</h1>" +
       '<p class="mqres"><b>' + ok + " / " + n + "</b> düz · " + p + "%</p>" +
-      '<p class="note">' + (p >= 80 ? "Əla! Dərsi yaxşı mənimsəmisən." : "Səhv etdiyin suallara izahda bax — növbəti dəfə daha yaxşı olacaq.") +
+      //  01.12 (A6): bir nece sualdan «dersi menimsemisen» hokmu verilmir - yalniz bu mesq haqqinda
+      '<p class="note">' + (p >= 80 ? "Əla! Bu məşqi yaxşı işlədin." : "Səhv etdiyin suallara izahda bax — növbəti dəfə daha yaxşı olacaq.") +
         " Nəticəni müəllimin görür.</p>" +
       '<button class="btn go wide" id="btnMqHome" style="margin-top:12px">Tapşırıqlara qayıt</button></div>');
     on("btnMqHome", "click", screenTests);
