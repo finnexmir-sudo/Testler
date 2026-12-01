@@ -155,6 +155,9 @@ with sync_playwright() as p:
     t.screenshot(path=SHOT + "/m_bugun_hw.png")
     #  22.09 (istifadeci): zeng = POCT QUTUSU - yalniz oxunmamis MESAJ sayir.  Siqnal (yazili tapsiriq
     #  edilmeyib) zengi YANDIRMIR - Icmalin basinda ve «Siqnallar» ekraninda gorunur (asagida yoxlanir).
+    #  942 (B7 qayda 6): Siqnal = GECIKMIS tapsiriq (son tarix kecib); bu gunku hele «gözləyir» -
+    #  son tarixi dunene cekirik (bu gunku smoke_gostericiler-de yoxlanir)
+    db("update public.homework set due = (now() at time zone 'Asia/Baku')::date - 1 where body like 'Səh. 40%%'")
     t.reload(); t.wait_for_selector("#bellDot", state="attached", timeout=15000); t.wait_for_timeout(1500)
     ok(t.evaluate("document.getElementById('bellDot').classList.contains('hide')"),
        "siqnal zengi yandirmir (zeng yalniz mesaj sayir, 22.09)")
