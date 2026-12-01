@@ -77,10 +77,15 @@ with sync_playwright() as pw:
                 where s.account_id = %s::uuid and s.is_active
                   and (select count(*) from public.attempts a where a.student_id = s.id and a.status = 'submitted') >= 4
                 order by s.full_name limit 1""", (acc["i"],), one=True)
+    #  942 (B7): gedisat ferqli testlerin ilk cehdinden - her asagi netice AYRI testde (son testin suretleri)
     for k in range(3):
+        nt = db("""insert into public.tests (owner_type, owner_id, program_id, subject_id, level_id, title, status)
+                   select t.owner_type, t.owner_id, t.program_id, t.subject_id, t.level_id, t.title || ' · ' || %s, t.status
+                     from public.attempts a join public.tests t on t.id = a.test_id
+                    where a.student_id = %s::uuid order by a.finished_at desc limit 1 returning id::text i""", (str(k + 1), gs["i"]), one=True)["i"]
         db("""insert into public.attempts (test_id, student_id, class_id, status, percent, score, max_score, finished_at)
-              select a.test_id, a.student_id, a.class_id, 'submitted', 10, 1, 10, now() - (%s || ' minutes')::interval
-                from public.attempts a where a.student_id = %s::uuid order by a.finished_at desc limit 1""", (str(k + 1), gs["i"]))
+              select %s::uuid, a.student_id, a.class_id, 'submitted', 10, 1, 10, now() - (%s || ' minutes')::interval
+                from public.attempts a where a.student_id = %s::uuid order by a.finished_at desc limit 1""", (nt, str(k + 1), gs["i"]))
     pg.goto(PANEL + "#/n"); pg.wait_for_selector("button.al", timeout=20000); pg.wait_for_timeout(400)
     risk = pg.locator("button.al.risk").first
     if risk.count() == 0:
@@ -100,13 +105,15 @@ with sync_playwright() as pw:
     pg.goto(PANEL + "#/s/" + st["i"] + "/" + st["c"]); pg.wait_for_selector("#stuSt", timeout=20000); pg.wait_for_timeout(400)
     rs = stuSt(pg)
     ok("Bütün dövr" in rs, "orta bütün dövr sətri var", rs)
-    m30 = re.search(r"Son 30 gün (\d+)%", rs)   #  26.10: cedvelin «Son 30 gün» setri
+    #  942 (B7 qayda 5): valideyn BUTUN DOVRU gosterir - muellim cedvelinin «Bütün dövr» setri ile muqayise
+    m30 = re.search(r"Bütün dövr\s*(\d+)%", rs)
+    m30d = re.search(r"Son 30 gün\s*(\d+)%", rs)   #  valideyn METNI «son 30 gün» deyir - onunla muqayise (D)
     mtr = re.search(r"son 3 testin ortası (\d+)% · əvvəlki (\d+) testin ortası (\d+)%", rs)
     pv = page(ctx)
     pv.goto(ROOT + "valideyn/?kod=" + st["p"]); pv.wait_for_selector(".card.sum", timeout=30000); pv.wait_for_timeout(500)
     vt = pv.inner_text(".card.sum").replace("\n", " ")
     mv = re.search(r"^(\d+)%", vt.strip())
-    ok(m30 and mv and m30.group(1) == mv.group(1), "«son 30 gün» müəllimdə və valideyndə eynidir", "%s / %s" % (m30 and m30.group(1), mv and mv.group(1)))
+    ok(m30 and mv and m30.group(1) == mv.group(1), "«bütün dövr» ortası müəllimdə və valideyndə eynidir", "%s / %s" % (m30 and m30.group(1), mv and mv.group(1)))
     if mtr:
         ok(("Son 3 testin ortası %s%%" % mtr.group(1)) in vt and ("əvvəlki %s testin ortası" % mtr.group(2)) in vt,
            "valideyn eyni gedişatı yazır (son 3 test, əvvəlki N test)", vt[:120])
@@ -131,9 +138,10 @@ with sync_playwright() as pw:
        "%s | %s" % (m6.group(0) if m6 else xt[:60], m7.group(0) if m7 else st_txt[:60]))
     pg.locator("#sTabs .seg").nth(1).click(); pg.wait_for_timeout(500)
     rows = pg.evaluate("""[...document.querySelectorAll('#tab-m .trow')].map(r => r.innerText.replace(/\\n/g, ' '))""")
-    az = [x for x in rows if re.search(r"· (\d+) / ([1-4])\b", x)]
-    ok(all("ilkin nəticə" in x for x in az) and all("ilkin nəticə" not in x for x in rows if x not in az),
-       "4 və az cavablı mövzu «ilkin nəticə · N sual · tarix», qalanı yox", "%d ilkin / %d sətir" % (len(az), len(rows)))
+    #  942 (B8): 6-dan az cavab - «N cavab əsasında» (60 %-den asagi olanda «Əlavə yoxlayın»); 6+ cavabda yox
+    az = [x for x in rows if re.search(r"· (\d+) / ([1-5])\b", x)]
+    ok(all("cavab əsasında" in x for x in az) and all("Əlavə yoxlayın" not in x for x in rows if x not in az),
+       "5 və az cavablı mövzu «N cavab əsasında», 6+ cavablıda «Əlavə yoxlayın» yox", "%d az / %d sətir" % (len(az), len(rows)))
 
     print("F · Qrup hesabatı: Şagirdlər ən zəifdən; qrup siyahısında say «test»")
     pg.goto(PANEL + "#/r/" + st["c"]); pg.wait_for_selector("#rTabs, .segs", timeout=20000); pg.wait_for_timeout(800)
@@ -155,8 +163,8 @@ with sync_playwright() as pw:
     pg.goto(PANEL + "#/s/" + st["i"] + "/" + st["c"]); pg.wait_for_selector("#sTabs", timeout=20000)
     pg.locator("#sTabs [data-v='x']").click(); pg.wait_for_selector("#stuSt", timeout=20000); pg.wait_for_timeout(600)
     txt = pg.evaluate("(document.getElementById('vTxt') || {}).value || (document.getElementById('vTxt') || {}).textContent || ''")
-    if m30 and txt:
-        ok(("Ortalama: %s%%" % m30.group(1)) in txt or ("Ortalama nəticə: %s%%" % m30.group(1)) in txt,
+    if m30d and txt and "son 30 gün" in txt:
+        ok(("Ortalama: %s%%" % m30d.group(1)) in txt or ("Ortalama nəticə: %s%%" % m30d.group(1)) in txt,
            "mətndəki ortalama «son 30 gün» rəqəmidir", txt.replace("\n", " ")[:120])
     else:
         ok(bool(txt), "valideyn mətni var")
