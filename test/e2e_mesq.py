@@ -111,7 +111,8 @@ with sync_playwright() as pw:
     pg.goto(PANEL + "#/a/" + gid); pg.reload(); pg.wait_for_selector("#btnAsgM", timeout=20000); pg.wait_for_timeout(800)
     ok(pg.inner_text("#btnAsgM").strip() == "Məşq ver", "Tapşırıqlar sekməsində «Məşq ver»")
     ok(pg.locator("#mqBox h2").count() == 0, "məşq verilməyib — «Məşqlər» bölməsi yoxdur")
-    ok(pg.locator("#gAsgM").count() == 1 and pg.locator("#gAsgM").get_attribute("href") == "#/a/%s/m" % gid, "başlıq menyusunda «Məşq ver»")
+    ok(pg.locator("#gAsgM").count() == 1 and pg.locator("#gAsgM").get_attribute("href") == "#/a/%s/m" % gid
+       and "hide" not in (pg.locator("#gAsgM").get_attribute("class") or ""), "başlıq menyusunda «Məşq ver» (gizli deyil)")
 
     print("B · Məşq ver")
     pg.click("#btnAsgM"); pg.wait_for_selector("#mqList .trow", timeout=20000); pg.wait_for_timeout(400)
@@ -156,6 +157,13 @@ with sync_playwright() as pw:
     if SHOT: pg.screenshot(path=SHOT + "/mq_icmal_1280.png", full_page=True)
 
     print("D · boş hal")
+    #  01.12: mesqi olmayan sinifde «Məşq ver» gorunmur (dalan idi)
+    pg.goto(PANEL + "#/a/" + g7); pg.reload(); pg.wait_for_selector("#btnAsgT", timeout=20000); pg.wait_for_timeout(1500)
+    ok(pg.locator("#btnAsgM").count() == 1 and pg.locator("#btnAsgM").is_hidden(), "7-ci sinif: Tapşırıqlarda «Məşq ver» gizli")
+    #  bos qrupda basliq duymesi «İlk şagirdi əlavə et»-dir - menyu yoxdur; olsa, «Məşq ver» gizli olmalidir
+    ok(pg.locator("#gAsgM").count() == 0 or pg.locator("#gAsgM").get_attribute("class") == "hide",
+       "7-ci sinif: başlıq menyusunda «Məşq ver» yoxdur / gizli")
+    if SHOT: pg.screenshot(path=SHOT + "/mq_gizli_1280.png")
     pg.goto(PANEL + "#/a/" + g7 + "/m"); pg.wait_for_selector(".empty", timeout=20000)
     ok("Bu sinif üçün hələ məşq yoxdur" in pg.inner_text("#main") and pg.locator("#btnMqGive").count() == 0, "7-ci sinif: «hələ məşq yoxdur», düymə yoxdur")
     if SHOT: pg.screenshot(path=SHOT + "/mq_bos_1280.png", full_page=True)

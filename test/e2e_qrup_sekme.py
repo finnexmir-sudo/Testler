@@ -157,8 +157,10 @@ with sync_playwright() as pw:
     print("E · «+ Tapşırıq ver»")
     icmal(pg, gid)
     pg.click("#btnAsgs"); pg.wait_for_timeout(200)
-    items = [x.strip() for x in pg.locator("#gAsgMenu a").all_inner_texts()]
-    ok(pg.locator("#gAsgMenu").is_visible() and items == ["Test ver", "Ev tapşırığı yaz", "Məşq ver"], "menyu: Test ver / Ev tapşırığı yaz / Məşq ver", items)
+    pg.wait_for_timeout(600)
+    #  01.12: «Məşq ver» yalniz sinfin mesqi olanda (demo qrupunun sinfinde mesq yoxdur - gizli)
+    items = [a.inner_text().strip() for a in pg.locator("#gAsgMenu a").all() if a.is_visible()]
+    ok(pg.locator("#gAsgMenu").is_visible() and items == ["Test ver", "Ev tapşırığı yaz"], "menyu: Test ver / Ev tapşırığı yaz (məşqsiz sinifdə «Məşq ver» yoxdur)", items)
     pg.mouse.click(700, 700); pg.wait_for_timeout(200)
     ok(pg.locator("#gAsgMenu").is_hidden(), "kənara basanda bağlanır")
     pg.click("#btnAsgs"); pg.click("#gAsgT"); pg.wait_for_selector("#pick", timeout=20000)

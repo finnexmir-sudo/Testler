@@ -4227,12 +4227,24 @@
           '<div class="gmenu hide" id="gAsgMenu" role="menu">' +
             '<a role="menuitem" href="#/a/' + esc(gid) + '/t" id="gAsgT">' + ic("clip") + "Test ver</a>" +
             '<a role="menuitem" href="#/a/' + esc(gid) + '/h" id="gAsgH">' + ic("pen") + "Ev tapşırığı yaz</a>" +
-            '<a role="menuitem" href="#/a/' + esc(gid) + '/m" id="gAsgM">' + ic("doc") + "Məşq ver</a></div>") + "</div>" +
+            '<a role="menuitem" href="#/a/' + esc(gid) + '/m" id="gAsgM" class="' + mesqGizli(gid) + '">' + ic("doc") + "Məşq ver</a></div>") + "</div>" +
         '<a class="btn icon gset' + (act === "x" ? " on" : "") + '" id="gSet" href="#/g/' + esc(gid) + '/x" aria-label="Qrup ayarları" title="Qrup ayarları">' +
           ic("gear") + "</a></div></header>";
   }
+  /*  01.12 (ortaq qerar, canli yoxlama): «Məşq ver» yalniz sinfin mesqi olanda gorunur.  7-ci sinifde
+      basanda «Bu sinif üçün hələ məşq yoxdur» cixirdi - dalan.  Bilinene qeder gizli (dalan gorunmesin),
+      sonra rpc_mesq_lessons-un cavabina gore.  Her acilisda yeniden sorusulur - sinif ayarda deyise biler.  */
+  var MESQ_VAR = {};
+  function mesqGizli(gid) { return MESQ_VAR[gid] ? "" : " hide"; }
+  function mesqDuyme(gid) {
+    sb.rpc("rpc_mesq_lessons", { p_class_id: gid }).then(function (d) {
+      MESQ_VAR[gid] = !!(d && d.items && d.items.length);
+      ["gAsgM", "btnAsgM"].forEach(function (id) { var b = $(id); if (b) b.classList.toggle("hide", !MESQ_VAR[gid]); });
+    }).catch(function () {});
+  }
   function gHeadFill(gid) {
     var live = guard();
+    mesqDuyme(gid);
     Promise.all([
       sb.select("classes", { select: "id,name,level_id", eq: { id: gid } }),
       sb.select("students", { select: "id", eq: { class_id: gid, is_active: true } }).catch(function () { return null; }),
@@ -7998,7 +8010,7 @@
     var actHtml = '<div class="asgact"><button class="btn go" id="btnAsgT">' + ic("clip") + "Test ver</button>" +
       (hwOn ? '<button class="btn" id="btnAsgH">' + ic("pen") + "Ev tapşırığı yaz</button>" : "") +
       //  936: ders mesqi - test kitabinin yerine
-      '<button class="btn" id="btnAsgM">' + ic("doc") + "Məşq ver</button>" + "</div>" +
+      '<button class="btn' + mesqGizli(g.id) + '" id="btnAsgM">' + ic("doc") + "Məşq ver</button>" + "</div>" +
       '<div class="spacer"></div>';
     var hwFlashHtml = HW_FLASH ? msg("ok", HW_FLASH) + '<div class="spacer"></div>' : "";
     HW_FLASH = "";
