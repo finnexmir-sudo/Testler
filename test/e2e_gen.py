@@ -340,10 +340,14 @@ with sync_playwright() as pw:
     # (evvele 2 kohne cehd elave olunub ki, lent 6-dan cox olsun ve
     #  "Daha N netice" duymesi de yoxlansin; son 6 deyismir - siqnal qalir)
     db("delete from public.attempt_answers; delete from public.attempts;")
+    #  942 (B7): gedisat FERQLI testlerin ilk cehdinden - her cehd ayri testde (TID-in suretleri)
     for i, p_ in enumerate([70, 72, 88, 85, 82, 60, 55, 50]):
+        tid_i = TID if i == 0 else db("""insert into public.tests (owner_type, owner_id, program_id, subject_id, level_id, title, status)
+                select owner_type, owner_id, program_id, subject_id, level_id, title || ' · ' || %s, status
+                  from public.tests where id = %s returning id::text i""", (i, TID), one=True)["i"]
         db("""insert into public.attempts (test_id, student_id, status, percent, finished_at)
               values (%s, %s, 'submitted', %s, now() - interval '20 days' + (%s || ' days')::interval)""",
-           (TID, SID, p_, i))
+           (tid_i, SID, p_, i))
     db("""insert into public.attempt_answers
             (attempt_id, question_id, topic_id, is_correct, question_body)
           select (select id from public.attempts where student_id = %s
