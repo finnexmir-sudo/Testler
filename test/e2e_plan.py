@@ -27,6 +27,14 @@ TEST_CFG = """window.CFG = {
 #  120 sual).  Bir gun o sinfe de alt movzu gelse asagidaki assert susmayacaq.
 FENN = "ingilis-dili"
 SINIF = "3"
+#  I bolmesi bu sinfe «Ders N» alt movzulari (slug ...-dN) elave edir.  Evvelki isledilmeden
+#  qalibsa sinif «fesilli» gorunur ve test yixilir - evvelce silinir (test oz qaligini temizleyir).
+def _alt_temizle():
+    db("""delete from public.class_plan_items i using public.topics t where t.id = i.topic_id and t.name like 'Ders %%'
+            and t.slug ~ '-d[0-9]+$' and t.parent_id is not null""")
+    db("""delete from public.topics t using public.subjects s, public.levels l
+           where s.id = t.subject_id and l.id = t.level_id and s.slug = %s and l.code = %s
+             and t.parent_id is not null and t.name like 'Ders %%' and t.slug ~ '-d[0-9]+$'""", (FENN, SINIF))
 
 fails = []
 def ok(cond, label, extra=""):
@@ -53,6 +61,7 @@ delete from public.tests where owner_type = 'educator';
 delete from public.account_members; delete from public.accounts;
 delete from public.user_roles;      delete from auth.users;
 """)
+_alt_temizle()
 
 with sync_playwright() as pw:
     br  = pw.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
@@ -168,9 +177,16 @@ with sync_playwright() as pw:
     pg.locator("[data-plskip]").click()          # helelik test yigilmir
     pg.wait_for_timeout(300)
     pg.locator(".plan details:not(.plgrp):not(.plnext) > summary").click(); pg.wait_for_timeout(300)
-    ok(pg.locator("[data-plmk]").count() == 1, "kecilmis movzuda «test yığ» var",
-       pg.locator("[data-plmk]").count())
-    pg.locator("[data-plmk]").click()
+    #  08.10: setirde «test yığ» duymesi yoxdur; 01.12: DUZ movzuda secim qutusu (data-plck) -
+    #  tek secim movzunun oz hovuzundan yigir (rpc_plan_test)
+    #  movzu 2 (indi kecilen, testi yoxdur) - qutu siyahi bukulu ola biler: hamisini ac
+    it2 = db("select id::text i from public.class_plan_items where done_at is not null and test_id is null order by ord limit 1", one=True)["i"]
+    pg.evaluate("document.querySelectorAll('.card.plan details').forEach(d => d.open = true)"); pg.wait_for_timeout(300)
+    ok(pg.locator('.plck[value="%s"]' % it2).count() == 1, "kecilmis duz movzuda secim qutusu var", pg.locator(".plck").count())
+    pg.locator('.plck[value="%s"]' % it2).check(); pg.wait_for_selector("[data-plmulti]", timeout=4000)
+    ok(pg.inner_text("[data-plmulti]").strip() == "Seçilən mövzudan test yığ", "duyme: «Seçilən mövzudan test yığ»",
+       pg.inner_text("[data-plmulti]"))
+    pg.locator("[data-plmulti]").click()
     pg.wait_for_selector(".ploffer", timeout=4000)
     pg.fill("#plCnt", "4")
     pg.locator("[data-pltest]").click()
@@ -180,8 +196,9 @@ with sync_playwright() as pw:
     n2 = db("select count(*) n from public.tests where owner_type='educator'",
             one=True)["n"]
     ok(n2 == 2, "ikinci test bazada var", n2)
+    pg.reload(); pg.wait_for_selector("#gTabs", timeout=10000); pg.click("#gTabs [data-v='p']")
+    pg.wait_for_selector(".card.plan", timeout=10000)
     pg.locator(".plan details:not(.plgrp):not(.plnext) > summary").click(); pg.wait_for_timeout(300)
-    ok(pg.locator("[data-plmk]").count() == 0, "test yigilandan sonra duyme itir")
     ok(pg.locator(".plrow .pltest").count() == 2, "iki movzuda veraq linki var",
        pg.locator(".plrow .pltest").count())
 
@@ -336,11 +353,13 @@ with sync_playwright() as pw:
     #  birinci fesil bitdi -> cari ders IKINCI fesildedir -> indi o aciqdir
     ok(pg.locator(".plgrp[open]").count() == 1,
        "aciq blok NOVBETI fesle kecir", pg.locator(".plgrp[open]").count())
-    ok("3/3" in pg.inner_text(".plgrp .plgc"), "fesil tam kecilmis gorunur",
-       pg.inner_text(".plgrp .plgc"))
+    #  bitmis fesil YIGILIR (aciq blok novbetiye kecir) - sayqac gizli blokdadir, text_content ile oxunur
+    ok("3/3" in (pg.locator(".plgrp .plgc").first.text_content() or ""), "fesil tam kecilmis gorunur",
+       pg.locator(".plgrp .plgc").first.text_content())
 
     br.close()
 
+_alt_temizle()   #  ugurlu da, ugursuz da - qaliq qalmasin
 print()
 if fails:
     print("UGURSUZ: %d" % len(fails))

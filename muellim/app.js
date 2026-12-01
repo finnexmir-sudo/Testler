@@ -3686,9 +3686,13 @@
                 (cur && it.id === cur.id ? ' <em class="plnext">bu gün</em>' : "") +
               "</span>" +
               avgChip +
-              (DERS_HAZIR && it.done && d.paid
+              /*  01.12 (istifadeci): fesilsiz (DUZ) movzuda bu yol aciqdir - movzunun OZ hovuzundan yigir
+                  (rpc_plan_test / _multi), dersin nisanina ehtiyac yoxdur.  Evvel «Sonra» desen hemin
+                  movzudan plandan test yigmaq yolu qalmirdi (ingilis, Az dili 1-3).  Fesilli planda
+                  DERS_HAZIR ile bagli qalir (orada «Test yığ» dersin nisani ile isleyir - plsel).  */
+              ((DERS_HAZIR || !it.group_id) && it.done && d.paid
                 ? '<input type="checkbox" class="plck" data-plck="' + esc(p.id) +
-                  '" value="' + esc(it.id) + '" title="Birgə test üçün seç">'
+                  '" value="' + esc(it.id) + '"' + (it.group_id ? "" : ' data-duz="1"') + ' title="Test üçün seç">'
                 : "") +
               (it.test_id
                 //  903: feslin SON dersinde saxlanmis FESIL testi «dersin testi» deyil -
@@ -3845,9 +3849,11 @@
         var s3 = $("pls-" + id); if (s3) s3.innerHTML = "";
         var m3 = $("plm-" + id);
         if (m3) {
+          var duzN = box.querySelectorAll('[data-plck="' + id + '"][data-duz]:checked').length;
+          var dan3 = duzN === ids.length ? "mövzudan" : "fəsildən";
           m3.innerHTML = offerHtml(
-            ids.length === 1 ? "Seçilən fəsildən test yığılsınmı?"
-                             : "Seçilən " + ids.length + " fəsildən qarışıq test yığılsınmı?",
+            ids.length === 1 ? "Seçilən " + dan3 + " test yığılsınmı?"
+                             : "Seçilən " + ids.length + " " + dan3 + " qarışıq test yığılsınmı?",
             ids.join(","), id);
           m3.scrollIntoView({ block: "nearest" });
         }
@@ -3881,10 +3887,12 @@
       //  16.09 (istifadeci): «birini secende test yig cixmir, ikisini
       //  secende cixir».  Tek secim de duyme verir - tek movzu oz yolu
       //  ile (rpc_plan_test), 2+ movzu qarisiq (rpc_plan_test_multi).
+      var nduz = box.querySelectorAll('[data-plck="' + pid + '"][data-duz]:checked').length;
+      var dan = nduz === n ? "mövzudan" : "fəsildən";   //  saitin ahengi: mövzu-dan, fəsil-dən
       if (bar) bar.innerHTML = n >= 1
         ? '<button class="btn sm" data-plmulti="' + esc(pid) + '">' +
-          (n === 1 ? "Seçilən fəsildən test yığ"
-                   : "Seçilən " + n + " fəsildən birgə test yığ") + "</button>"
+          (n === 1 ? "Seçilən " + dan + " test yığ"
+                   : "Seçilən " + n + " " + dan + " birgə test yığ") + "</button>"
         : "";
     });
     function rebindOnly() {}
