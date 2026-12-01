@@ -753,15 +753,18 @@ details.wrongbox summary{font-size:15px;font-weight:640;color:var(--fg);
   font:inherit;font-size:11px;color:var(--fg-3);text-decoration:underline;
   text-underline-offset:2px}
 .plrow .pltest + .plundo,.plrow .plmk + .plundo{margin-left:8px}
-.plrow .plck{margin-left:auto;flex:0 0 auto;width:15px;height:15px;
+/* 01.12: qutu label icinde - toxunma sahesi 44 px, gorunen qutu 20 px */
+.plrow .plckw{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;cursor:pointer}
+.plrow .plck{flex:0 0 auto;width:20px;height:20px;margin:0;
   accent-color:var(--brand);cursor:pointer}
-.plrow .plck + .pltest,.plrow .plck + .plmk{margin-left:10px}
+.plrow .plckw + .pltest,.plrow .plckw + .plmk{margin-left:6px}
 /*  22.09: fesil bitmemis dersde «test yig» yoxdur - sebebi setirde
     yazilir, yoxsa muellim «test yoxdur» deye anlayir.  Duyme deyil,
     ona gore altdan xett ve marka rengi YOX - susqun etiketdir.  */
 .plrow .plwait{margin-left:auto;flex:0 0 auto;text-decoration:none;
   color:var(--fg-3);font-size:11px;font-weight:400;white-space:nowrap}
-.plrow .plck + .plwait{margin-left:10px}
+.plrow .plckw + .plwait{margin-left:6px}
 /* adaptiv plan: kecilme tarixi, qrup ortalamasi, tekrar duymesi */
 .plrow .pldate{text-decoration:none;color:var(--fg-3);font-size:11px;
   font-weight:400}
@@ -769,9 +772,9 @@ details.wrongbox summary{font-size:15px;font-weight:640;color:var(--fg);
 .plrow .plavg.pvh{color:var(--ok)}
 .plrow .plavg.pvm{color:var(--warn)}
 .plrow .plavg.pvl{color:var(--err)}
-.plrow .plavg ~ .plck{margin-left:10px}
+.plrow .plavg ~ .plckw{margin-left:6px}
 .plrow .plavg ~ .pltest,.plrow .plavg ~ .plmk{margin-left:10px}
-.plrow .plck ~ .pltest,.plrow .plck ~ .plmk{margin-left:10px}
+.plrow .plckw ~ .pltest,.plrow .plckw ~ .plmk{margin-left:6px}
 .plrow .plmk.plre{color:var(--err)}
 .plmbar{margin-top:10px}
 .plmbar:empty{display:none}
@@ -1385,12 +1388,12 @@ details.arxiv>summary span{padding:1px 8px;border-radius:999px;
 /* plan setrindeki secim qutusu base.css-in umumi input qaydasindan (40px,
    padding, margin-bottom) azad olur - masaustunde setri sisirirdi */
 .plrow .plck{min-height:0;padding:0;margin-bottom:0;border:0;box-shadow:none;background:none}
-.plrow .plck ~ .plundo{margin-left:8px}
-/* "geri" olan setirde secim qutusu da sag kenarda qalsin (sutun duz dursun) */
+.plrow .plckw ~ .plundo{margin-left:8px}
+/* "geri" olan setirde secim qutusu da sag kenarda qalsin (sutun duz dursun) - 01.12: label (.plckw) */
 .plrow .plundo{order:1}
-.plrow .plck{order:2}
-.plrow .plck ~ .plundo{margin-left:auto}
-.plrow:has(.plundo) .plck{margin-left:10px}
+.plrow .plckw{order:2}
+.plrow .plckw ~ .plundo{margin-left:auto}
+.plrow:has(.plundo) .plckw{margin-left:auto}
 /* gelecek fesiller "Novbetilere bax" altinda */
 .plnext{margin-top:6px}
 .plnext > summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--brand);padding:8px 4px;list-style:none;display:flex;align-items:center;gap:8px}

@@ -3691,8 +3691,9 @@
                   movzudan plandan test yigmaq yolu qalmirdi (ingilis, Az dili 1-3).  Fesilli planda
                   DERS_HAZIR ile bagli qalir (orada «Test yığ» dersin nisani ile isleyir - plsel).  */
               ((DERS_HAZIR || !it.group_id) && it.done && d.paid
-                ? '<input type="checkbox" class="plck" data-plck="' + esc(p.id) +
-                  '" value="' + esc(it.id) + '"' + (it.group_id ? "" : ' data-duz="1"') + ' title="Test üçün seç">'
+                //  01.12: qutu <label> icinde - toxunma sahesi 44 px (qutunun ozu 20 px)
+                ? '<label class="plckw"><input type="checkbox" class="plck" data-plck="' + esc(p.id) +
+                  '" value="' + esc(it.id) + '"' + (it.group_id ? "" : ' data-duz="1"') + ' title="Test üçün seç"></label>'
                 : "") +
               (it.test_id
                 //  903: feslin SON dersinde saxlanmis FESIL testi «dersin testi» deyil -
@@ -3726,8 +3727,8 @@
                   checkbox; seçiləndə planın küncündə bir «Test yığ» düyməsi çıxır və seçilmiş
                   dərslərə uyğun test yığır (tək dərs - dərsin öz testi, 2+ - rpc_plan_test_done).  */
               (it.done && it.ders_hazir && d.paid
-                ? '<input type="checkbox" class="plck plsel" data-plsel="' + esc(p.id) +
-                  '" value="' + esc(it.id) + '" aria-label="Test üçün seç: ' + esc(it.topic) + '">'
+                ? '<label class="plckw"><input type="checkbox" class="plck plsel" data-plsel="' + esc(p.id) +
+                  '" value="' + esc(it.id) + '" aria-label="Test üçün seç: ' + esc(it.topic) + '"></label>'
                 : "") +
               (weak && d.paid
                 ? '<button class="plmk plre" data-plmk="' + esc(it.id) + '" data-sc="' + planScope(it) +

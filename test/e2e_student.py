@@ -71,6 +71,14 @@ insert into public.students (id, account_id, class_id, created_by, full_name,
 if not db("select 1 from public.tests where owner_type='platform' limit 1", one=True):
     db(open("db/07_seed_tests.sql", encoding="utf-8").read())
 
+#  04.10: sagird SERBEST test siyahisini gormur (SERBEST_TEST = false, sahibin qerari) - yalniz
+#  muellimin tapsirdigi testleri.  Ona gore platforma testleri qrupa TAPSIRILIR: sagirdin real yolu.
+#  Odenisli (is_free = false) test tapsiriqda da kilidli gorunur (abune yoxdur).
+db("update public.tests set status = 'published' where owner_type = 'platform'")
+db("""insert into public.assignments (class_id, test_id, max_attempts)
+      select 'c1c1c1c1-0000-0000-0000-000000000001', t.id, 1 from public.tests t
+       where t.owner_type = 'platform' and t.status = 'published'""")
+
 # Duzgun cavablari IMTIYAZLI rolda gotururuk (test ozu ucun)
 KEY = {}
 for r in db("""
@@ -354,8 +362,10 @@ with sync_playwright() as pw:
     pg.wait_for_selector(".test", timeout=8000)
     # Sonra butun Supabase sorgularini kesirik - telefonda internetin
     # kesilmesi ile eyni veziyyet
+    #  tapsiriqlar artiq islenib - «İşlənmiş» bukulu bolmededir; achib kilidsiz setire basiriq
+    pg.evaluate("document.querySelectorAll('#main details').forEach(d => d.open = true)"); pg.wait_for_timeout(200)
     pg.route("**/rest/v1/rpc/**", lambda r: r.abort())
-    pg.locator(".test").first.click(); pg.wait_for_timeout(2500)
+    pg.locator(".test:not(.lock)").first.click(); pg.wait_for_timeout(2500)
     t = pg.inner_text("#main")
     ok("İnternet" in t, "sebeke xetasi anlasilan dilde", t.split("\n")[0][:55])
     ok("Failed to fetch" not in t, "xam brauzer xetasi gorunmur")

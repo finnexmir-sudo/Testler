@@ -25,6 +25,8 @@ TEST_CFG = """window.CFG = {
 #  olmayan sinif secilir.  30.11: riyaziyyatin BUTUN sinifleri fesil-ders
 #  quruludur (bank 1330 - riy-2 da) - duz plan ucun ingilis dili 3 (6 duz movzu,
 #  120 sual).  Bir gun o sinfe de alt movzu gelse asagidaki assert susmayacaq.
+import os
+SHOT = os.environ.get("SHOT_DIR")
 FENN = "ingilis-dili"
 SINIF = "3"
 #  I bolmesi bu sinfe «Ders N» alt movzulari (slug ...-dN) elave edir.  Evvelki isledilmeden
@@ -186,6 +188,11 @@ with sync_playwright() as pw:
     pg.locator('.plck[value="%s"]' % it2).check(); pg.wait_for_selector("[data-plmulti]", timeout=4000)
     ok(pg.inner_text("[data-plmulti]").strip() == "Seçilən mövzudan test yığ", "duyme: «Seçilən mövzudan test yığ»",
        pg.inner_text("[data-plmulti]"))
+    if SHOT:
+        for w in (1280, 390):
+            pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_timeout(300)
+            pg.locator(".card.plan").first.screenshot(path=SHOT + "/plan_duz_%d.png" % w)
+        pg.set_viewport_size({"width": 1280, "height": 900})
     pg.locator("[data-plmulti]").click()
     pg.wait_for_selector(".ploffer", timeout=4000)
     pg.fill("#plCnt", "4")
