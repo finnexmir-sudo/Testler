@@ -150,7 +150,8 @@ with sync_playwright() as pw:
     pg.wait_for_selector(".asg", timeout=8000)
     row = pg.inner_text(".asg").replace("\n", " ")
     ok("Vurma cədvəli" in row, "tapsiriq siyahiya dusdu", row[:60])
-    ok("Aktiv" in row, "aktiv kimi isarelenir")
+    #  942 (B7 qayda 6): vəziyyət sözü şagird və valideyn ilə eyni - «gözləyir»
+    ok("gözləyir" in row, "gözləyir kimi isarelenir", row[:120])
     ok("2 cəhd" in row, "cehd sayi gorunur")
     ok("son tarix" in row, "son tarix gorunur")
     ok("0/1 şagird bitirib" in row, "gedisat gorunur")
