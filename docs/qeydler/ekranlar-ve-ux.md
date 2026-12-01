@@ -596,3 +596,12 @@ testinizi yığın» + `#onbGen` + `#onbNames`; şəkil `test/_v2_onb2.py`
 - **Vərəq səhifəsinin yuxarı kartı səliqəyə salındı (09.10, istifadəçi «dağınıqdır»)**: «Qrupa ver» tam enli; çap sətri (Çap/PDF + «cavab açarı ilə» + «yığcam») bir alət zolağı (bordürlü); «Yenidən yığ / Adı dəyiş / vaxtsız» üç bərabər sütun (`.tacts>.tact3` grid); «Sil» qırıq xətdən sonra sağda kiçik; çap izahı kiçik ayrılmış qutuda. Yalnız CSS (DOM eyni). Seçimdən «Test yığ» canlıda işlədiyi təsdiqləndi (dərsdə əvvəldən test olması bloklamır - yenisi yığılır, sətirdə «vərəq» ona keçir).
 
 - **Çap/PDF vərəqində Bil10 başlığı (09.10, istifadəçi)**: vərəqin ən üstündə ayrıca zolaq - loqo (inline SVG, düz rəng, xarici sorğu yox) + «Bil10» + «onlayn test sistemi», sağda «bil10.az»; altlıqdakı «Bil10 ilə hazırlanıb · bil10.az · ad · tarix» qalır. Metaxəttdəki təkrar « · Bil10» çıxarıldı. Yığcam rejimdə zolaq kiçilir. e2e: `e2e_ders_qapisi.py` (print media ekran görüntüsü).
+
+## Dərs planı: düz mövzuda sonradan test (01.12)
+
+İstifadəçi qərarı. Düz (fəsilsiz) planda — ingilis dili, Az dili 1–3 — «Keçildi» təklifinə «Sonra» deyiləndə
+həmin mövzudan plandan test yığmaq yolu qalmırdı: 08.10-dan seçim qutusu yalnız hazır dərsdə (`ders_hazir`) idi.
+İndi keçilmiş düz mövzuda `data-plck` qutusu (köhnə «birgə test» yolu, mövzunun öz hovuzu — `rpc_plan_test` /
+`_multi`; 30.09-dan `DERS_HAZIR` ilə bağlı idi, düz mövzu üçün açıldı). Düymə: «Seçilən mövzudan test yığ» /
+«Seçilən N mövzudan birgə test yığ» (fəsilli planda «fəsildən»). Fəsilli planda dəyişiklik yoxdur.
+Qutu `<label class="plckw">` içindədir — toxunma sahəsi 44 px (əvvəl 15 px idi, dərs qutusunda da).

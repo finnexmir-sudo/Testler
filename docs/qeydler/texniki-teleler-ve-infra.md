@@ -521,3 +521,15 @@ rm bil10_*.dump
   `createdb bil10_yoxla && pg_restore -d bil10_yoxla --no-owner bil10_….dump` — Supabase rollarına
   (`supabase_admin`, `authenticated`…) aid xəbərdarlıqlar normaldır; sonra
   `psql -d bil10_yoxla -c "select count(*) from public.students"` real sayı verməlidir.
+
+## e2e dəsti yenidən yaşıl (30.11–01.12) — dərslər
+
+44 testdən 31-i keçirdi; səbəblər: (1) yeni İcmal (`YENI` susmaya görə) — köhnə ekran üçün yazılan testlər
+`?yeni=0` ilə işləyir, ortaq hazırlıq `test/_qurulum.py`-dədir (`qrup_yarat`, `sagird_formu`, `ana_ekran`,
+`gorunur`, `ac_bolmeler`, `gen_sinif`); (2) qəsdən edilmiş məhsul dəyişiklikləri (Test yığda sinif məcburi,
+vərəqdə təsdiqlə vermək, «Digər əməliyyatlar» bükülü, zəng yalnız mesaj, isinmə bağlı, sərbəst testlər gizli…) —
+hər birində əvvəl kodun özü yoxlanıb, sonra test; (3) **gigiyena**: `e2e_defter_bos` (funksiyanı əvəz edirdi),
+`e2e_tapsiriq_bos` (platforma testlərini draft edirdi), `e2e_plan` (alt mövzu əlavə edirdi) bazada qalıq
+buraxırdı — indi hamısı bərpa edir. Qayda: **test bazanı dəyişirsə, nəticədən asılı olmayaraq geri qaytarır.**
+Tapılan əsl xəta: köhnə ekranda şagird hesabatı açılmırdı (`v30` null, oktyabrdan).
+`e2e_panel` təmiz baza istəyir (`NEW_DB=1` və ya `run_e2e.sh`). `e2e_paylas` db/214 qoşulmayanda atlanır.
