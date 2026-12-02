@@ -31,6 +31,7 @@ cavabdan **əvvəl** kömək göstərilmir: düz cavab və izah cavabdan sonra �
 | `topic_id` | uuid | sualın fəsli (cavab anında `questions.topic_id`) |
 | `ders` | text | sualın `ders:` nişanı (birinci); yoxdursa null |
 | `skills` | text[] | sualın bacarıq nişanları (`bac:` prefiksi — bank sonra əlavə edir; indi boş) |
+| `eyni` | text[] | sualın «eyni ailə» qrupu (`eyni:` nişanı, bank 1611). Fərqli sual ID-si, amma eyni quruluş — «yeni vəziyyət» sayılmır (GPT, 02.12). «Əvvəl görülüb» iki ayrı sual: eyni sual (`try_no`) və eyni ailə (`eyni` üzrə) |
 | `src` | text not null | `test`, `diag`, `gundelik`, `mesq` (mövzu məşqi), `ders_mesq`, `sehv` (səhv dəftəri), `tekrar` (gündəlik paketin təkrar slotu) |
 | `ref` | text not null | mənbə açarı (1-ci cədvəldəki sütun) — `unique (src, ref)` |
 | `ok` | boolean | null = «Bilmirəm» / cavabsız |
