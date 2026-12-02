@@ -173,7 +173,8 @@ select * from (values
  ('941 sayğaclar: şagird «işlənmiş test», müəllim kartında bütün yazılı tapşırıqlar, valideyn ilkin',
     (select exists (select 1 from f where proname='rpc_student_homework')
         and exists (select 1 from f where proname='rpc_student_tests' and def like '%941:%')
-        and exists (select 1 from f where proname='rpc_parent_home' and def like '%941:%'))),
+        --  942 rpc_parent_home-u yeniden yazir (941 nisani qalmir) - 942 varsa 941 de var sayilir
+        and exists (select 1 from f where proname='rpc_parent_home' and (def like '%941:%' or def like '%942%')))),
  ('940 variantlar qarışdırılır: gündəlik, səhv dəftəri, mövzu/dərs məşqi, vərəq',
     (select count(*) = 5 from f where proname in ('rpc_student_daily', 'rpc_student_mistakes', 'rpc_student_practice_next',
                                                   'rpc_student_mesq_next', 'rpc_test_preview') and def like '%940:%')),
