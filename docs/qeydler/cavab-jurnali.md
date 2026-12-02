@@ -1,4 +1,4 @@
-# Ortaq cavab jurnalı — layihə (02.12.2026)
+# Ortaq cavab jurnalı — layihə (02.12.2026, rəylərdən sonra v2)
 
 Sahib qərarı (02.12, «keçək»): sıra 2 — ortaq cavab jurnalı, **əvvəl layihə, sonra tətbiq və yoxlama**.
 Şərtlər (ortaq plan, GPT və bank rəyi ilə razılaşdırılıb): yalnız əlavə yazılır; bir yazı funksiyası; unikal mənbə
@@ -34,12 +34,13 @@ cavabdan **əvvəl** kömək göstərilmir: düz cavab və izah cavabdan sonra �
 | `src` | text not null | `test`, `diag`, `gundelik`, `mesq` (mövzu məşqi), `ders_mesq`, `sehv` (səhv dəftəri), `tekrar` (gündəlik paketin təkrar slotu) |
 | `ref` | text not null | mənbə açarı (1-ci cədvəldəki sütun) — `unique (src, ref)` |
 | `ok` | boolean | null = «Bilmirəm» / cavabsız |
-| `help` | smallint not null default 0 | cavabdan ƏVVƏL göstərilən kömək: 0 yox, 1 ipucu-1, 2 ipucu-2, 3 həll. İndiki yollarda həmişə 0 |
+| `help` | smallint (null ola bilər, default YOXDUR) | cavabdan ƏVVƏL göstərilən kömək: 0 yox, 1 ipucu-1, 2 ipucu-2, 3 izah / həll, 4 düz cavab göstərilib. **null = bilinmir** — bilinməyən hal «köməksiz» yazılmır (GPT). İndiki 5 yolda kömək cavabdan sonra gəlir → açıq 0 yazılır |
 | `try_no` | smallint not null | bu şagirdin bu suala neçənci cavabı (jurnal + köhnə mənbələr, bax §4) |
-| `first_seen` | boolean not null | `try_no = 1` |
-| `seconds`, `sure` | int, boolean | yalnız test yolunda (bu gün `attempt_answers`-də var) |
+| `first_seen` | boolean not null | `try_no = 1`. İndiki bütün yollarda cavabdan sonra düz cavab/izah göstərilir — yəni əvvəl görülmüş sualın növbəti cavabı «həllini görüb» sayılır, köməksiz təsdiqə **yeni sual** kimi düşmür (GPT) |
+| `seconds`, `sure` | int, boolean | yalnız test yolunda (bu gün `attempt_answers`-də var). `sure` (əminlik) kömək DEYİL: «əmin deyiləm» ilə düz cavab sübutdan çıxarılmır, əlavə yoxlama siqnalıdır (GPT + claude.ai, A5) |
 | `params` | jsonb | şablon sualın dəyərləri (dərs məşqi, mövzu məşqi) — «eyni sual» yox, «eyni şablon» ayırd edilsin |
 | `class_id` | uuid | cavab anında şagirdin qrupu (müəllimə qoşulma modeli üçün, A6) |
+| `demo` | boolean not null | cavab anında hesab nümunə hesabdırmı (`accounts.is_demo`) — nümunə cavabları saxlanır, real statistikadan bu sahə ilə çıxarılır (GPT) |
 | `at` | timestamptz not null default now() | |
 
 İndekslər: `(student_id, at)`, `(student_id, question_id)`, `(student_id, ders)`.
@@ -52,7 +53,9 @@ Hüquq: cədvəl `05_grants`-da heç kimə açılmır; yalnız `security definer
 - `insert … on conflict (src, ref) do nothing` — eyni cavab ikinci dəfə düşmür;
 - jurnal yazılmasa (xəta) — **cavab rədd olunmur**: yazı `begin … exception` blokundadır, xəta sayğacı ayrıca
   kiçik cədvələ (`app_state`-də açar və ya yeni `answer_log_errors`) düşür, şagirdin cavabı keçir. Bazada hazır xəta
-  jurnalı yoxdur (yoxlanıb). Səbəb: jurnal köməkçidir, şagird yolunu sındırmamalıdır. (Yoxlama bunu ayrıca ölçür — §5.)
+  jurnalı yoxdur (yoxlanıb). Səbəb: jurnal köməkçidir, şagird yolunu sındırmamalıdır. **İtki səssiz qalmır:**
+  xəta cədvəlində mənbə, açar və xəta mətni saxlanır; canlı tutuşdurma sorğusu (§5) mənbə cədvəlinin sayını
+  jurnalla müqayisə edir — fərq varsa görünür (GPT).
 
 Çağırış yerləri: test — `attempt_answers` üzərində ikinci trigger (`trg_mistake` kimi; `rpc_submit_attempt` və
 `demo_attempt` dəyişmir); qalan 4 yol — RPC-nin içində, mövcud yazıdan dərhal sonra bir sətir.
@@ -70,7 +73,8 @@ dəqiq sayılmır — `practice.seen` yalnız «görüb» deyir, neçə dəfə y
 ## 5. Yoxlama (tətbiqdən əvvəl, yerli)
 
 `smoke_cavab_jurnali.sql`:
-1. Hər yol bir cavab → jurnalda **düz bir** sətir, düz `src` / `ref` / `ok`; test yolunda 10 cavab → 10 sətir.
+1. Hər yol bir cavab → jurnalda **düz bir** sətir; yalnız say yox, **məzmun** da tutuşdurulur: sual, `ok`, `src`, `ref`,
+   `help`, `sure`, `params` mənbə cədvəlindəki dəyərlə eyni (GPT); test yolunda 10 cavab → 10 sətir.
 2. Təkrar göndəriş (RPC rədd edir) → yeni sətir yoxdur; eyni `ref` ilə ikinci yazı → `on conflict`, yeni sətir yoxdur.
 3. İtən yoxdur: bir şagird bütün 5 yolu keçir → hər mənbənin sayı jurnaldakı sayla eynidir (mənbə uyğunluğu).
 4. `try_no` / `first_seen`: eyni sual testdə, sonra səhv dəftərində → 1, sonra 2; köhnə `attempt_answers` cavabı olan sual → ilk jurnal yazısında 2.
@@ -89,5 +93,5 @@ valideyn ekranları; mövcud RPC-lərin cavabı (yeni sahə qaytarılmır); ail�
 ## 7. Açıq (Sahib / ortaq qərar)
 
 - `ders_mesq` və `mesq` cavabları da sonra bacarıq hökmünə (A5) girəcək, amma **test göstəricilərinə qarışmır** (ortaq plan).
-- Nümunə (demo) hesabların cavabları yazılsınmı: təklif — yazılır (silinəndə cascade ilə gedir), statistikada `is_demo` süzülür.
+- Nümunə (demo) hesabların cavabları: yazılır, `demo` sahəsi ilə işarələnir və real statistikadan çıxarılır (GPT rəyi ilə; Sahib təsdiqi gözlənilir).
 - Fayl nömrəsi: `db/943_cavab_jurnali.sql`; canlıya Sahib işlədir, sonra `05_grants.sql`.
