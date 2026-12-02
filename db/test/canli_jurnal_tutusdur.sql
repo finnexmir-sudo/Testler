@@ -3,6 +3,9 @@
 --  Jurnalin baslama anindan sonraki cavablar: menbe cedvelindeki say = jurnaldaki say.
 --  Nümunə hesablar her iki terefde cixarilir.  «ferq» 0 olmalidir, «xeta» 0 olmalidir.
 --  Movzu mesqi ve sehv defteri cavabi menbede saxlanmir - onlar ucun yalniz jurnal sayi gorunur.
+--  «bacariqsiz yazi»: bacariq nisanli dersin suali jurnala bacariqsiz dusub.  Sebebi iki ola biler: bank o suali
+--  qesden nisansiz saxlayib (hovuzdan kenar) ve ya nisan itib (ders fayli yeniden emit olunub, 1611 tekrar
+--  isledilmeyib).  Reqem bankin nisansiz sual siyahisi ile tutusdurulur; artirsa - nisan itib.
 -- =====================================================================
 with t0 as (select (val->>'start')::timestamptz s from public.app_state where key = 'answer_log'),
 real_st as (select s.id from public.students s join public.accounts a on a.id = s.account_id where not a.is_demo),
@@ -29,4 +32,10 @@ select 'movzu mesqi (menbede yoxdur)', null, (select coalesce(sum(n), 0) from j 
 union all
 select 'sehv defteri (menbede yoxdur)', null, (select coalesce(sum(n), 0) from j where src = 'sehv'), null
 union all
-select 'jurnal xetalari', null, (select count(*) from public.answer_log_errors), null;
+select 'jurnal xetalari', null, (select count(*) from public.answer_log_errors), null
+union all
+select 'bacariqsiz yazi (nisanli dersde)', null,
+       (select count(*) from public.answer_log l
+         where not l.demo and l.skills = '{}' and l.ders in (
+               select substr(t, 6) from public.questions q, unnest(q.tags) t
+                where t like 'ders:%' and exists (select 1 from unnest(q.tags) b where b like 'bac:%'))), null;

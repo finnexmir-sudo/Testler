@@ -23,6 +23,7 @@ create table if not exists public.answer_log (
   topic_id    uuid,
   ders        text,
   skills      text[] not null default '{}',
+  eyni        text[] not null default '{}',
   src         text not null check (src in ('test', 'diag', 'gundelik', 'tekrar', 'mesq', 'ders_mesq', 'sehv')),
   detail      text,
   ref         text not null,
@@ -40,6 +41,8 @@ create table if not exists public.answer_log (
 );
 comment on column public.answer_log.help is
   'cavabdan EVVEL gosterilen komek: 0 yox, 1 ipucu-1, 2 ipucu-2, 3 izah/hell, 4 duz cavab; null = bilinmir';
+comment on column public.answer_log.eyni is
+  'sualin «eyni» ailesi (bank nisani eyni:) - ferqli sual ID-si, amma eyni qurulus; «yeni veziyyet» sayilmir';
 comment on column public.answer_log.detail is 'gundelik paketin slotu (yeni, tekrar, sehv, ...)';
 create index if not exists answer_log_student_at on public.answer_log (student_id, at);
 create index if not exists answer_log_student_q  on public.answer_log (student_id, question_id);
@@ -97,11 +100,12 @@ begin
             from k),
     r as (select inp.*, (1 + c.n + row_number() over (partition by inp.st, inp.q order by inp.i) - 1)::smallint try_no
             from inp join c on c.st = inp.st and c.q = inp.q)
-    insert into public.answer_log (student_id, question_id, topic_id, ders, skills, src, detail, ref, ok, help,
+    insert into public.answer_log (student_id, question_id, topic_id, ders, skills, eyni, src, detail, ref, ok, help,
                                    try_no, first_seen, seconds, sure, params, class_id, demo)
     select r.st, r.q, qq.topic_id,
            (select substr(t, 6) from unnest(qq.tags) t where t like 'ders:%' order by t limit 1),
            coalesce((select array_agg(substr(t, 5) order by t) from unnest(qq.tags) t where t like 'bac:%'), '{}'),
+           coalesce((select array_agg(substr(t, 6) order by t) from unnest(qq.tags) t where t like 'eyni:%'), '{}'),
            r.src, r.detail, r.ref, r.ok, r.help, r.try_no, r.try_no = 1, r.sec, r.sure, r.params,
            s.class_id, coalesce(acc.is_demo, false)
       from r

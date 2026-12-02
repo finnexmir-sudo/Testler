@@ -53,7 +53,7 @@ select x.id, 'platform', s.id, l.id, 'eeee0000-0000-0000-0000-000000000940', x.t
        x.st::public.content_status, x.ek, x.par::jsonb
   from public.subjects s, public.levels l,
        (values
-        ('ffff0000-0000-0000-0000-000000000941'::uuid, array['ders:smk-jur-ders1','bac:S1'], 'jurnal sual 1', 1::smallint, 'published', 'smkjur-1', null),
+        ('ffff0000-0000-0000-0000-000000000941'::uuid, array['ders:smk-jur-ders1','bac:S1','eyni:G1'], 'jurnal sual 1', 1::smallint, 'published', 'smkjur-1', null),
         ('ffff0000-0000-0000-0000-000000000942'::uuid, array['ders:smk-jur-ders1'], 'jurnal sual 2', 1::smallint, 'published', 'smkjur-2', null),
         ('ffff0000-0000-0000-0000-000000000943'::uuid, array['ders:smk-jur-ders1'], 'jurnal sual 3', 2::smallint, 'published', 'smkjur-3', null),
         ('ffff0000-0000-0000-0000-000000000944'::uuid, array['ders:smk-jur-ders1'], 'jurnal sual 4', 2::smallint, 'published', 'smkjur-4', null),
@@ -117,12 +117,12 @@ begin
      where l.id is null or l.question_id <> aa.question_id or l.ok is distinct from aa.is_correct
         or l.seconds is distinct from aa.seconds or l.sure is distinct from aa.sure
         or l.help <> 0 or l.student_id <> a.student_id), '1a test: mezmun menbe ile ferqlidir';
-  assert (select ders = 'smk-jur-ders1' and skills = array['S1'] and topic_id = 'eeee0000-0000-0000-0000-000000000940'
+  assert (select ders = 'smk-jur-ders1' and skills = array['S1'] and eyni = array['G1'] and topic_id = 'eeee0000-0000-0000-0000-000000000940'
                  and class_id = 'cccc0000-0000-0000-0000-000000000943' and not demo
             from public.answer_log where src = 'test' and question_id = 'ffff0000-0000-0000-0000-000000000941'),
-         '1a ders / bacariq / fesil / qrup / demo';
+         '1a ders / bacariq / eyni ailesi / fesil / qrup / demo';
 end $$;
-\echo 'OK  1a · test: 4 cavab = 4 setir, mezmun attempt_answers ile eyni; ders, bacariq (bac:S1), fesil, qrup'
+\echo 'OK  1a · test: 4 cavab = 4 setir, mezmun attempt_answers ile eyni; ders, bacariq (bac:S1), eyni ailesi (eyni:G1), fesil, qrup'
 
 --  3 · necenci cehd
 do $$
