@@ -46,7 +46,18 @@ cavabdan **əvvəl** kömək göstərilmir: düz cavab və izah cavabdan sonra �
 İndekslər: `(student_id, at)`, `(student_id, question_id)`, `(student_id, ders)`.
 Hüquq: cədvəl `05_grants`-da heç kimə açılmır; yalnız `security definer` funksiyalar yazır və oxuyur.
 
-## 3. Bir yazı funksiyası
+## 3a. Tətbiq (db/943, 02.12) — layihədən fərqlər
+
+- **Bir yazı funksiyası toplu işləyir:** `app.answer_log_put(jsonb massiv)`. Tək cavab (4 RPC) `app.answer_log_write(...)`
+  ilə bir elementli massiv kimi ona gedir; test trigger-i **əmr səviyyəlidir** (`referencing new table`) — bir əmrin
+  bütün cavabları bir massivdə. Yazan funksiya yenə birdir.
+- **Nümunə hesab qurulması:** `app.demo_build` cavabları bir-bir yazır (1 745 cavab). Sətir-sətir jurnal qurulmanı
+  0,31 → 1,2–2,0 san yavaşladırdı. İndi qurulma boyu trigger gözləyir (`app.answer_log_defer`, tranzaksiya daxili),
+  sonda bütün cavablar eyni funksiyaya bir dəfə ötürülür: 0,31 → 0,41 san (yerli ölçmə).
+- **Cəhd sayı** hər (şagird, sual) üçün indeksli alt sorğu ilə (attempts → attempt_answers), bütün cədvəl skan olunmur.
+- Jurnalın başlama anı `app_state['answer_log'].start` — köhnə mənbələrdən yalnız bundan əvvəlki cavablar sayılır.
+
+## 3. Bir yazı funksiyası (layihə)
 
 `app.answer_log_write(student, question, src, ref, ok, help default 0, seconds, sure, params)`:
 - `topic_id`, `ders`, `skills` sualdan, `class_id` şagirddən özü götürür (çağıran ötürmür — səhv ötürülə bilməz);

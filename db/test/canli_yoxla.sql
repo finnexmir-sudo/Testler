@@ -162,6 +162,11 @@ select * from (values
     (select exists (select 1 from f where proname='rpc_plan_test_done' and def like '%ders_tag%'))),
  ('929 generator: çox sinif süzgəci (levels) qayıdır',
     (select exists (select 1 from f where proname='generate_pick' and def like '%929: sinif suzgeci%'))),
+ ('943 ortaq cavab jurnalı: 5 yol bir funksiya ilə (answer_log)',
+    (select exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'answer_log')
+        and exists (select 1 from pg_trigger where tgname = 'trg_answer_log')
+        and (select count(*) from f where proname in ('rpc_student_daily_answer','rpc_student_practice_answer',
+               'rpc_student_mistake_answer','rpc_student_mesq_answer') and def like '%answer_log_write%') = 4)),
  ('942 göstəricilər bir qaydada: test sayı, ilk cəhd ortası, zəif mövzu ≥ 6 cavab, tapşırıq vəziyyəti',
     (select exists (select 1 from pg_views where schemaname = 'app' and viewname = 'v_test_neticesi')
         and exists (select 1 from f where proname='m_test_xulase')
