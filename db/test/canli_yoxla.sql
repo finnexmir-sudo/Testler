@@ -162,6 +162,14 @@ select * from (values
     (select exists (select 1 from f where proname='rpc_plan_test_done' and def like '%ders_tag%'))),
  ('929 generator: çox sinif süzgəci (levels) qayıdır',
     (select exists (select 1 from f where proname='generate_pick' and def like '%929: sinif suzgeci%'))),
+ ('944 fərdi öyrənmə sınağı (kəsrlər): cədvəllər, RPC, ehtiyatın qorunması',
+    (select exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'ferdi_session')
+        and exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'ferdi_progress')
+        and (select count(*) from f where proname like 'rpc_ferdi_%') = 7
+        and exists (select 1 from f where proname = 'rpc_parent_ferdi')
+        and (select count(*) from f where proname in ('generate_pick','daily_pool','practice_pool','mesq_pool')
+               and def like '%ferdi_ehtiyat%') = 4
+        and has_function_privilege('anon', 'public.rpc_ferdi_state(text)', 'EXECUTE'))),
  ('943 ortaq cavab jurnalı: 5 yol bir funksiya ilə (answer_log)',
     (select exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'answer_log')
         and exists (select 1 from pg_trigger where tgname = 'trg_answer_log')

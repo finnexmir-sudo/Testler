@@ -100,6 +100,55 @@
 
   //  Tarix: "12 sen" - valideyn ucun qisa ve tanis
   var AY = ["yan","fev","mar","apr","may","iyn","iyl","avq","sen","okt","noy","dek"];
+  /* 944: ferdi oyrenme sinagi - valideyn karti.  Bacariq-bacariq: netice ve onun ehatesi
+     («ilkin, 3 sual» / «gecikmis, 3/4»), novbeti addim, novbeti yoxlama.  Umumi faiz YOXDUR. */
+  function frDateV(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    var ay = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avqust","sentyabr","oktyabr","noyabr","dekabr"];
+    return d.getDate() + " " + ay[d.getMonth()];
+  }
+  function loadFerdiCard() {
+    sb.rpc("rpc_parent_ferdi", { p_token: TOKEN }).then(function (v) {
+      var box = $("frCard");
+      if (!box || !v || !v.on) return;
+      var sk = v.skills || [], rows = "", next = "", due = "";
+      sk.forEach(function (k) {
+        var ilk = k.ilk ? k.ilk.ok + "/" + k.ilk.n : "", soz = "", tag = "", cls = "";
+        if (k.phase === "kecdi") {
+          soz = "Gecikmiş yoxlama · " + (k.result === "kecdi_4" ? "3/4" : "3/3") + ", köməksiz"; tag = "keçdi"; cls = "ok";
+        } else if (k.phase === "gozle") {
+          soz = k.result === "sual_yox" ? "Yeni yoxlama sualı yoxdur — hökm verilmir"
+              : k.result === "mesq_ok" ? "Məşqdə uğurlu" + (ilk ? " · ilkin yoxlama " + ilk : "")
+              : "İlkin yoxlama " + ilk + " · hökm deyil";
+          tag = "gözləyir";
+        } else if (k.phase === "mesq") {
+          soz = k.result === "yeniden" ? "Yenidən məşq · gecikmiş yoxlama " + k.ok + "/" + k.n
+              : k.result === "aydin_deyil" ? "Nəticə aydın deyil · " + k.ok3 + "/3 — yenidən məşq"
+              : k.result === "cetin" ? "Çətinlik var · gecikmiş yoxlama " + k.ok3 + "/3"
+              : "Məşq davam edir · ilkin yoxlama " + ilk;
+          tag = "məşqdə"; cls = k.result === "cetin" ? "warn" : "";
+          if (!next) next = esc(k.ad) + " — məşq";
+        } else {
+          soz = "Hələ yoxlanmayıb";
+        }
+        rows += '<div class="frv-row"><div><b>' + esc(k.ad) + "</b><i>" + esc(soz) + "</i></div>" +
+          (tag ? '<span class="frv-tag ' + cls + '">' + esc(tag) + "</span>" : "") + "</div>";
+      });
+      if (!v.ilk_bitib) next = "ilkin yoxlama (9 sual)";
+      else if (v.gec_hazir) next = "gecikmiş yoxlama — vaxtı çatıb";
+      var gz = sk.filter(function (k) { return k.phase === "gozle" && k.due; })
+                 .sort(function (a, b) { return new Date(a.due) - new Date(b.due); })[0];
+      if (gz && !v.gec_hazir) due = esc(gz.ad) + " — " + esc(frDateV(gz.due));
+      box.innerHTML = "<h2>" + esc(v.ad || "Özünü yoxla") + "</h2>" +
+        '<div class="card frv">' + rows +
+          ((next || due) ? '<p class="frv-sub">' + (next ? "<b>Növbəti addım:</b> " + next + ". " : "") +
+            (due ? "<b>Növbəti yoxlama:</b> " + due + "." : "") + "</p>" : "") +
+        "</div>";
+    }).catch(function () {});
+  }
+
   function dateAz(iso) {
     if (!iso) return "";
     var d = new Date(iso);
@@ -499,6 +548,8 @@
 
     //  936: ders mesqi - bir setir (muellim vermeyibse hec ne)
     out += '<div id="mqLine"></div>';
+    //  944: ferdi oyrenme sinagi - kesrler karti (yalniz pilot usaqda; yoxsa hec ne)
+    out += '<div id="frCard"></div>';
 
     /* ---- son neticeler ---- */
     var res = d.results || [];
@@ -607,6 +658,7 @@
 
     show(out);
     drawPush();
+    loadFerdiCard();
     sb.rpc("rpc_parent_mesq", { p_token: TOKEN }).then(function (l) {
       var box = $("mqLine");
       if (!box || !l || !l.length) return;

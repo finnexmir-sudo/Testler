@@ -180,3 +180,8 @@ echo
 #  tehlukeli.  «Sil» esas duymelerin yaninda durmamalidir.
 echo "44/44 test sehifesi - duymeler dord zolaqda, iyerarxiya var"
 python3 test/e2e_test_duymeleri.py
+echo
+#  944: ferdi oyrenme sinagi (kesrler) - ilkin yoxlama, on sert, mesq,
+#  gecikmis yoxlama, valideyn karti.  Pilot bayragi test sonunda sifirlanir.
+echo "45/45 ferdi oyrenme sinagi - kesrler (E0-E8 + valideyn)"
+python3 test/e2e_ferdi_kesr.py

@@ -22,19 +22,20 @@ create temporary view t_anon as
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prokind = 'f';
 
---  1 · susmaya gore tam olaraq 35 funksiya aciqdir
+--  1 · susmaya gore tam olaraq 43 funksiya aciqdir
 --      (212: +2 gundelik tekrar · 901: +rpc_demo_gc · 910: +2 push abune · 913: +rpc_family_status
---       · 936: +3 sagird ders mesqi + rpc_parent_mesq · 938: +rpc_qstat_tick)
+--       · 936: +3 sagird ders mesqi + rpc_parent_mesq · 938: +rpc_qstat_tick
+--       · 944: +7 ferdi oyrenme sinagi (sagird) + rpc_parent_ferdi)
 do $$
 declare v_say int; v_ad text;
 begin
   select count(*), string_agg(distinct proname, ', ' order by proname)
     into v_say, v_ad from t_anon where ac;
-  if v_say <> 35 then
-    raise exception 'anon % funksiya gorur (35 gozlenilir): %', v_say, v_ad;
+  if v_say <> 43 then
+    raise exception 'anon % funksiya gorur (43 gozlenilir): %', v_say, v_ad;
   end if;
 end $$;
-\echo 'OK  1 · anon tam olaraq 35 RPC gorur'
+\echo 'OK  1 · anon tam olaraq 43 RPC gorur'
 
 --  2 · siyahinin OZU dogrudur - ad-ad
 do $$
@@ -50,13 +51,15 @@ begin
       'rpc_student_practice_topics','rpc_student_practice_next','rpc_student_practice_answer',
       'rpc_demo_reset','rpc_push_subscribe','rpc_push_unsubscribe','rpc_family_status',
       'rpc_student_mesq_list','rpc_student_mesq_next','rpc_student_mesq_answer','rpc_parent_mesq',
-      'rpc_qstat_tick']) x
+      'rpc_qstat_tick',
+      'rpc_ferdi_state','rpc_ferdi_start','rpc_ferdi_next','rpc_ferdi_hint','rpc_ferdi_answer',
+      'rpc_ferdi_result','rpc_ferdi_izah','rpc_parent_ferdi']) x
    where not exists (select 1 from t_anon where proname = x and ac);
   if v_yox is not null then
     raise exception 'bu RPC-ler anon-a baglidir: %', v_yox;
   end if;
 end $$;
-\echo 'OK  2 · 8 sagird + 3 valideyn + 2 «bize yaz» + 3 mesq + numune RPC-si adbaad aciqdir'
+\echo 'OK  2 · 8 sagird + 3 valideyn + 2 «bize yaz» + 3 mesq + numune + 8 ferdi RPC-si adbaad aciqdir'
 
 --  3 · SEHV SIRA senarisi: valideyn huququ itir
 do $$
@@ -120,7 +123,7 @@ do $$
 declare v_say int;
 begin
   select count(*) into v_say from t_anon where ac;
-  if v_say <> 35 then raise exception 'tekrar isletmek sayi deyisdi: %', v_say; end if;
+  if v_say <> 43 then raise exception 'tekrar isletmek sayi deyisdi: %', v_say; end if;
 end $$;
 \echo 'OK  6 · berpa idempotentdir - ikinci defe hec ne deyismir'
 

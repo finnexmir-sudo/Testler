@@ -122,6 +122,9 @@ declare
         'rpc_student_family',
         --  Ders mesqi (936): sagird tokenle isleyir, valideyn bir setir gorur
         'rpc_student_mesq_list','rpc_student_mesq_next','rpc_student_mesq_answer','rpc_parent_mesq',
+        --  944: ferdi oyrenme sinagi (kesrler) - sagird tokenle, valideyn kartı tokenle
+        'rpc_ferdi_state','rpc_ferdi_start','rpc_ferdi_next','rpc_ferdi_hint','rpc_ferdi_answer',
+        'rpc_ferdi_result','rpc_ferdi_izah','rpc_parent_ferdi',
         --  938: sual statistikasinin gunluk yenilenmesi (is axini anon acarla; 20 saatda bir defe hesablayir)
         'rpc_qstat_tick'];
   fn text;
@@ -189,6 +192,9 @@ declare
         'rpc_student_family',
         --  Ders mesqi (936): sagird tokenle isleyir, valideyn bir setir gorur
         'rpc_student_mesq_list','rpc_student_mesq_next','rpc_student_mesq_answer','rpc_parent_mesq',
+        --  944: ferdi oyrenme sinagi (kesrler) - sagird tokenle, valideyn kartı tokenle
+        'rpc_ferdi_state','rpc_ferdi_start','rpc_ferdi_next','rpc_ferdi_hint','rpc_ferdi_answer',
+        'rpc_ferdi_result','rpc_ferdi_izah','rpc_parent_ferdi',
         --  938: sual statistikasinin gunluk yenilenmesi (is axini anon acarla; 20 saatda bir defe hesablayir)
         'rpc_qstat_tick'];
   leak text;

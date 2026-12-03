@@ -701,6 +701,8 @@
          muellimin tapsirigi son tarixle onsuz da asagida durur.
          Sayğac serverden ayrica gelir - rpc_student_daily doldurur. */
       h += '<div id="dayBox"></div>';
+      //  944: ferdi oyrenme sinagi (yalniz pilot sagird) - «Bu günün 5 sualı»nın altında
+      h += '<div id="ferBox"></div>';
       //  936: muellimin verdiyi ders mesqi - tapsiriqlarin ustunde (bos olanda hec ne)
       h += '<div id="msqBox"></div>';
 
@@ -967,6 +969,7 @@
       });
       loadDaily();
       loadMesq();
+      loadFerdi();
       loadMistakes();
       drawPush();
       if (MOVZU_MESQ) loadPractice();
@@ -2019,6 +2022,380 @@
         send(ids, null);
       }
     });
+  }
+
+  /* ================================================================
+     944: FERDI OYRENME SINAGI (kesrler) - yalniz pilot sagirde gorunur.
+     Ilkin yoxlama -> bacariq-bacariq netice -> (izah) -> mesq (ipucu
+     SERVERDEN, kömək serverde qeyd olunur) -> N gun sonra gecikmis
+     yoxlama -> A5 v2 sozleri.  Yoxlamada duz/sehv GOSTERILMIR.
+     Duz cavab brauzere yalniz mesq cavabindan SONRA gelir.
+     ================================================================ */
+  var FR = null;    // rpc_ferdi_state
+  var FRS = null;   // aciq oturum (rpc_ferdi_next cavabi)
+  var FRX = {};     // ekran: {sel, idk, sure, extra}
+  function frDate(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    var ay = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avqust","sentyabr","oktyabr","noyabr","dekabr"];
+    return d.getDate() + " " + ay[d.getMonth()];
+  }
+  function frSk(bac) {
+    return ((FR && FR.skills) || []).filter(function (k) { return k.bac === bac; })[0] || { bac: bac, ad: "" };
+  }
+  function frEsas() { return ((FR && FR.skills) || []).filter(function (k) { return k.rol === "esas"; }); }
+  function frL5(l5) {
+    l5 = l5 || {};
+    var n = Number(l5.n) || 0, ok = Number(l5.ok) || 0, km = Number(l5.komeksiz) || 0;
+    if (!n) return "";
+    return "Son " + n + " cavab: " + ok + " düz" + (ok ? ", " + km + "-" + (km === 1 ? "i" : "si") + " köməksiz" : "");
+  }
+  function frDots(l5) {
+    var d = (l5 && l5.dots) || [];
+    if (!d.length) return "";
+    return '<span class="fr-dots" aria-hidden="true">' + d.map(function (x) {
+      return x === "d" ? "●" : x === "k" ? "◐" : "○";
+    }).join("") + "</span> ";
+  }
+  //  Gecikmis yoxlama hokmu (A5 v2) -> [soz, etiket, sinif]
+  function frHokm(x) {
+    var ok = Number(x.ok) || 0, n = Number(x.n) || 0, ok3 = x.ok3 != null ? Number(x.ok3) : ok;
+    switch (x.hokm) {
+      case "kecdi_3": return ["Gecikmiş yoxlamanı keçdi · 3/3, köməksiz", "keçdi", "ok"];
+      case "kecdi_4": return ["Gecikmiş yoxlamanı keçdi · 3/4, köməksiz", "keçdi", "ok"];
+      case "yeniden": return ["Yenidən məşq · " + ok + "/" + n, "yenidən", "warn"];
+      case "aydin_deyil": return ["Nəticə aydın deyil · " + ok3 + "/3 — yenidən məşq tövsiyə olunur", "yenidən", "warn"];
+      case "cetin": return ["Çətinlik var · " + ok3 + "/3", "çətinlik", "warn"];
+    }
+    return ["", "", ""];
+  }
+  function frRow(b, i, right) {
+    return '<div class="fr-row"><div><b>' + esc(b) + "</b>" + (i ? "<i>" + i + "</i>" : "") + "</div>" + (right || "") + "</div>";
+  }
+  function frTag(t, cls) { return t ? '<span class="fr-tag ' + (cls || "") + '">' + esc(t) + "</span>" : ""; }
+
+  //  Novbeti addim: aciq oturum -> gecikmis yoxlama -> on sert bacariginin mesqi -> esas bacariq (on sert / mesq)
+  function frNext() {
+    if (!FR || !FR.on) return null;
+    var s = FR.session;
+    if (s) {
+      var ad = s.kind === "mesq" ? frSk(s.bac).ad : "";
+      return { t: s.kind === "mesq" ? "Məşqə davam et — " + ad : "Yoxlamanı davam et",
+               f: function () { frStart(s.kind, s.bac); } };
+    }
+    if (!FR.ilk_bitib) return { t: "Başla", f: function () { frStart("ilk"); } };
+    if (FR.gec_hazir) return { t: "Yoxla", f: function () { frStart("gec"); } };
+    var p = (FR.skills || []).filter(function (k) { return k.rol === "onsert" && k.phase === "mesq"; })[0];
+    if (p) return { t: p.ad + " — məşq et", f: function () { frMesq(p.bac); } };
+    var m = frEsas().filter(function (k) { return k.phase === "mesq"; });
+    m.sort(function (a, b) {
+      return (b.onsert ? 1 : 0) - (a.onsert ? 1 : 0) ||
+        ((a.detail && a.detail.ok) || 0) - ((b.detail && b.detail.ok) || 0) || 0;
+    });
+    if (m.length) {
+      var k = m[0];
+      if (k.onsert) return { t: k.ad + ": əvvəl ön şərti yoxlayaq", f: function () { frStart("onsert", k.bac); }, k: k };
+      return { t: "Məşqə başla — " + k.ad, f: function () { frMesq(k.bac); }, k: k };
+    }
+    return null;
+  }
+
+  function loadFerdi() {
+    var box = $("ferBox");
+    if (!box) return;
+    sb.rpc("rpc_ferdi_state", { p_token: TOKEN }).then(function (st) {
+      if (!$("ferBox")) return;
+      FR = st;
+      if (!st || !st.on) { box.innerHTML = ""; return; }
+      var es = frEsas(), s = st.session, nx = frNext(), line = "", btn = nx ? nx.t : "";
+      var hamisi = es.length && es.every(function (k) { return k.phase === "kecdi"; });
+      if (s && s.kind === "mesq") {
+        var k = frSk(s.bac);
+        line = "Məşq: " + esc(k.ad) + (k.last5 && k.last5.n ? " · " + esc(frL5(k.last5)) : "");
+        btn = "Davam et";
+      } else if (s) {
+        line = (s.kind === "gec" ? "Gecikmiş yoxlama" : s.kind === "onsert" ? "Ön şərt yoxlaması" : "Yoxlama") +
+          " yarımçıqdır · " + (Number(s.pos) || 0) + " / " + (Number(s.n) || 0);
+        btn = "Davam et";
+      } else if (!st.ilk_bitib) {
+        line = "Özünü yoxla · 9 sual, təxminən 10 dəqiqə";
+      } else if (st.gec_hazir) {
+        line = "Yoxlama vaxtıdır · yeni suallar, köməksiz";
+      } else if (hamisi) {
+        //  7 gun sonra kart gizlenir
+        if (st.last && st.last.at && Date.now() - new Date(st.last.at).getTime() > 7 * 864e5) { box.innerHTML = ""; return; }
+        line = "Kəsrlər: " + es.length + " bacarıq gecikmiş yoxlamanı keçdi ✓";
+      } else if (nx) {
+        var kk = nx.k;
+        line = kk ? "Məşq: " + esc(kk.ad) + (kk.last5 && kk.last5.n ? " · " + esc(frL5(kk.last5)) : "") : "";
+        if (!kk) line = esc(nx.t);
+        btn = kk && kk.onsert ? "Ön şərti yoxla" : "Davam et";
+      } else if (st.due) {
+        line = "Növbəti yoxlama: <b>" + esc(frDate(st.due)) + "</b>";
+      } else {
+        line = "Məşq bitdi — yeni yoxlama sualı yoxdur.";
+      }
+      box.innerHTML = '<h2 id="frH">' + esc(st.ad || "Özünü yoxla") + "</h2>" +
+        '<div class="card fr-card"><p class="fr-sub"' + (nx && btn ? "" : ' style="margin:0"') + ">" + line + "</p>" +
+        (nx && btn ? '<button class="btn go wide" id="btnFr">' + esc(btn) + "</button>" : "") + "</div>";
+      on("btnFr", "click", function () { nx.f(); });
+    }).catch(function () { if ($("ferBox")) $("ferBox").innerHTML = ""; });
+  }
+
+  function frBusy() { show('<div class="card"><div class="skel">Yüklənir…</div></div>'); }
+  function frTitle(t) { markScreen(false); topTitle.textContent = t || (FR && FR.ad) || "Özünü yoxla"; }
+  function frRefresh() {
+    return sb.rpc("rpc_ferdi_state", { p_token: TOKEN }).then(function (st) { FR = st; return st; });
+  }
+  function frStart(kind, bac) {
+    frTitle();
+    frBusy();
+    frRefresh().then(function () {
+      return sb.rpc("rpc_ferdi_start", { p_token: TOKEN, p_kind: kind, p_bac: bac || null });
+    }).then(function (s) {
+      if (s && s.done && s.result) { frResult(s.result); return; }
+      FRS = s; FRX = {};
+      frDraw();
+    }).catch(function (e) { errScreen(e, function () { frStart(kind, bac); }); });
+  }
+  //  Mesqden evvel izah (bir defe, bu cihazda): izah yoxdursa birbase mesq
+  function frMesq(bac) {
+    var k = frSk(bac), key = "b10_fr_izah_" + (ME ? ME.id : "") + "_" + bac, seen = false;
+    try { seen = localStorage.getItem(key) === "1"; } catch (e) {}
+    if (!k.izah || seen) { frStart("mesq", bac); return; }
+    frTitle();
+    frBusy();
+    sb.rpc("rpc_ferdi_izah", { p_token: TOKEN, p_bac: bac }).then(function (z) {
+      if (!z || !z.izah) { frStart("mesq", bac); return; }
+      try { localStorage.setItem(key, "1"); } catch (e) {}
+      show('<p class="fr-step">Qısa izah</p>' +
+        '<div class="card"><p class="fr-ttl">' + esc(z.ad) + "</p>" +
+          '<p class="fr-txt">' + qt(z.izah) + "</p>" +
+          (z.numune ? '<div class="fr-num"><b>Nümunə.</b> ' + qt(z.numune) + "</div>" : "") +
+        "</div>" +
+        '<button class="btn go wide" id="btnFrGo">Məşqə keç</button>');
+      on("btnFrGo", "click", function () { frStart("mesq", bac); });
+    }).catch(function () { frStart("mesq", bac); });
+  }
+
+  function frStepText() {
+    var s = FRS, q = s.question || {}, n = Number(s.n) || 0, pos = (Number(s.pos) || 0) + 1;
+    if (s.kind === "ilk") return "İlkin yoxlama · " + pos + " / " + n;
+    if (s.kind === "gec") return "Gecikmiş yoxlama · " + esc(frSk(q.bac).ad) + " · " + pos + " / " + n;
+    if (s.kind === "onsert") return "Ön şərt yoxlaması · " + esc(frSk(q.bac).ad) + " · " + pos + " / " + n;
+    return "Məşq · " + esc(s.bac_ad || frSk(s.bac).ad);
+  }
+  function frDraw() {
+    var s = FRS;
+    if (!s) return;
+    if (s.done || !s.question) {
+      if (s.result) frResult(s.result); else screenTests();
+      return;
+    }
+    if (s.kind === "mesq") { frDrawMesq(); return; }
+    var q = s.question, last = (Number(s.pos) || 0) + 1 >= (Number(s.n) || 0);
+    FRX = { extra: FRX.extra };
+    show('<p class="fr-step">' + frStepText() + "</p>" +
+      (FRX.extra ? '<p class="fr-note">Bir sual əlavə — nəticə dəqiq olsun.</p>' : "") +
+      '<div class="q"><div class="body">' + qt(q.body || "") + "</div></div>" + fig(q.media_url) +
+      '<div class="opts" id="frO">' + (q.options || []).map(function (o, k) {
+        return '<button class="opt" data-fo="' + esc(o.id) + '"><span class="k">' + "ABCDEF".charAt(k) + "</span>" +
+          '<span class="t">' + qt(o.body) + "</span></button>";
+      }).join("") +
+        '<button class="opt fr-idk" data-fo=""><span class="k">?</span><span class="t">Bilmirəm</span></button></div>' +
+      '<label class="fr-sure"><input type="checkbox" id="frSure"> Əmin deyiləm</label>' +
+      '<button class="btn go wide" id="btnFrN" disabled>' + (last ? "Bitir" : "Növbəti") + "</button>" +
+      '<p class="fr-note">Yoxlamada kömək yoxdur — ' + (s.kind === "ilk" ? "düz cavablar sonda göstərilir." : "nəticə sonda göstərilir.") + "</p>" +
+      '<div id="frFb"></div>');
+    Array.prototype.forEach.call(main.querySelectorAll("[data-fo]"), function (b) {
+      b.addEventListener("click", function () {
+        if (busy) return;
+        Array.prototype.forEach.call(main.querySelectorAll("[data-fo]"), function (x) { x.classList.toggle("sel", x === b); });
+        FRX.sel = b.getAttribute("data-fo");
+        FRX.picked = true;
+        var sure = $("frSure");
+        if (sure) { sure.disabled = FRX.sel === ""; if (FRX.sel === "") sure.checked = false; }
+        $("btnFrN").disabled = false;
+      });
+    });
+    on("btnFrN", "click", function () {
+      if (busy || !FRX.picked) return;
+      busy = true;
+      $("btnFrN").disabled = true;
+      var n0 = Number(s.n) || 0;
+      sb.rpc("rpc_ferdi_answer", {
+        p_token: TOKEN, p_session: s.id, p_question: q.id, p_option: FRX.sel || null,
+        p_sure: !($("frSure") && $("frSure").checked)
+      }).then(function (r) {
+        busy = false;
+        if (r.done) { frResult(r.result); return; }
+        FRX.extra = s.kind === "gec" && Number(r.n) > n0;
+        return sb.rpc("rpc_ferdi_next", { p_token: TOKEN, p_session: s.id }).then(function (x) { FRS = x; frDraw(); });
+      }).catch(function (e) {
+        busy = false;
+        $("btnFrN").disabled = false;
+        $("frFb").innerHTML = msg("err", fail(e));
+      });
+    });
+  }
+
+  function frDrawMesq() {
+    var s = FRS, q = s.question || {}, hints = s.hints || [], hmax = Number(s.hint_max) || 0;
+    var l5 = s.last5 || {};
+    show('<p class="fr-step">' + frStepText() + "</p>" +
+      '<p class="fr-note" id="frL5">' + (l5.n ? frDots(l5) + esc(frL5(l5)) : "Hər cavabdan sonra düzünü və izahını görəcəksən.") + "</p>" +
+      '<div class="q"><div class="body">' + qt(q.body || "") + "</div></div>" + fig(q.media_url) +
+      '<div id="frH">' + hints.map(function (h, i) {
+        return '<div class="fr-hint"><b>İpucu ' + (i + 1) + ".</b> " + qt(h) + "</div>";
+      }).join("") + "</div>" +
+      '<div class="opts" id="frO">' + (q.options || []).map(function (o, k) {
+        return '<button class="opt" data-fo="' + esc(o.id) + '"><span class="k">' + "ABCDEF".charAt(k) + "</span>" +
+          '<span class="t">' + qt(o.body) + "</span></button>";
+      }).join("") + "</div>" +
+      (hmax && hints.length < hmax
+        ? '<button class="fr-lnk" id="btnFrHint">' + (hints.length ? "İkinci ipucu" : "İpucu") + "</button>" : "") +
+      '<div id="frFb"></div>');
+    on("btnFrHint", "click", function () {
+      if (busy) return;
+      busy = true;
+      sb.rpc("rpc_ferdi_hint", { p_token: TOKEN, p_session: s.id }).then(function (h) {
+        busy = false;
+        FRS.hints = h.hints || [];
+        FRS.hint_max = h.hint_max;
+        frDrawMesq();
+      }).catch(function (e) { busy = false; $("frFb").innerHTML = msg("err", fail(e)); });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll("[data-fo]"), function (b) {
+      b.addEventListener("click", function () {
+        if (busy) return;
+        busy = true;
+        Array.prototype.forEach.call(main.querySelectorAll("[data-fo]"), function (x) { x.disabled = true; });
+        b.classList.add("sel");
+        var hb = $("btnFrHint"); if (hb) hb.remove();
+        sb.rpc("rpc_ferdi_answer", { p_token: TOKEN, p_session: s.id, p_question: q.id, p_option: b.getAttribute("data-fo") })
+          .then(function (r) {
+            busy = false;
+            b.classList.add(r.correct ? "right" : "wrong");
+            (r.duz || []).forEach(function (id) {
+              var x = main.querySelector('[data-fo="' + id + '"]');
+              if (x) x.classList.add("right");
+            });
+            if ($("frL5")) $("frL5").innerHTML = frDots(r.last5) + esc(frL5(r.last5));
+            var pause = !r.ugur && Number(r.answered) > 0 && Number(r.answered) % 10 === 0;
+            $("frFb").innerHTML =
+              '<div class="' + (r.correct ? "ok" : "warn") + '">' + ic(r.correct ? "check" : "info") +
+                "<span>" + (r.correct ? "<b>Düzdür!</b>" : "<b>Səhvdir.</b>") +
+                (r.explanation ? "<br><i>" + qt(r.explanation) + "</i>" : "") + "</span></div>" +
+              (r.ugur ? '<div class="ok" style="margin-top:8px">' + ic("check") + "<span><b>Məşqdə uğurlu.</b> " +
+                  (r.due ? "Növbəti yoxlama: " + esc(frDate(r.due)) + " — yeni suallarla, köməksiz." : "") + "</span></div>" : "") +
+              '<button class="btn go wide" id="btnFrNx" style="margin-top:10px">' + (r.ugur ? "Nəticəyə bax" : "Növbəti") + "</button>";
+            on("btnFrNx", "click", function () {
+              if (r.ugur) { frMesqDone(s.bac); return; }
+              if (pause) { frPause(s); return; }
+              frNextQ(s);
+            });
+            var nx = $("btnFrNx"); if (nx && nx.scrollIntoView) nx.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }).catch(function (e) {
+            busy = false;
+            Array.prototype.forEach.call(main.querySelectorAll("[data-fo]"), function (x) { x.disabled = false; });
+            b.classList.remove("sel");
+            $("frFb").innerHTML = msg("err", fail(e));
+          });
+      });
+    });
+  }
+  function frNextQ(s) {
+    frBusy();
+    sb.rpc("rpc_ferdi_next", { p_token: TOKEN, p_session: s.id }).then(function (x) { FRS = x; frDraw(); })
+      .catch(function (e) { errScreen(e, function () { frNextQ(s); }); });
+  }
+  //  10 sualdan sonra fasile teklifi - kilid YOX
+  function frPause(s) {
+    show('<div class="card"><p class="fr-ttl">10 sual həll etdin</p>' +
+      '<p class="fr-sub">Fasilə vermək istəyirsən? Məşq yadda qalır, sonra buradan davam edərsən.</p>' +
+      '<button class="btn go wide" id="btnFrGo">Davam et</button>' +
+      '<button class="fr-lnk" id="btnFrOut">Sonra davam edərəm</button></div>');
+    on("btnFrGo", "click", function () { frNextQ(s); });
+    on("btnFrOut", "click", screenTests);
+  }
+
+  //  E5: mesq neticesi - yalniz dayanma serti kecen «uğurlu»
+  function frMesqDone(bac) {
+    frBusy();
+    frRefresh().then(function () {
+      var k0 = frSk(bac), rows = "";
+      if (k0.rol === "onsert") rows += frRow(k0.ad, "Ön şərt · məşqdə uğurlu", frTag("uğurlu", "ok"));
+      frEsas().forEach(function (k) {
+        if (k.phase === "gozle" && k.result === "mesq_ok") {
+          rows += frRow(k.ad, esc(frL5(k.detail && k.detail.last5)) + (k.due ? " · növbəti yoxlama: " + esc(frDate(k.due)) : ""),
+                        frTag("məşqdə uğurlu", "ok"));
+        } else if (k.phase === "mesq") {
+          rows += frRow(k.ad, "Məşq davam edir" + (k.last5 && k.last5.n ? " · " + esc(frL5(k.last5)) : ""), frTag("məşqdə"));
+        }
+      });
+      var nx = frNext();
+      show('<p class="fr-ttl">Məşq</p><div class="card">' + rows + "</div>" +
+        (FR.due ? '<p class="fr-sub">Növbəti yoxlama: <b>' + esc(frDate(FR.due)) + "</b> — yeni suallarla, köməksiz.</p>" : "") +
+        '<button class="btn go wide" id="btnFrGo">' + esc(nx ? nx.t : "Ana səhifəyə") + "</button>");
+      on("btnFrGo", "click", function () { if (nx) nx.f(); else screenTests(); });
+    }).catch(function (e) { errScreen(e, function () { frMesqDone(bac); }); });
+  }
+
+  //  E2 / E7 / E8: yoxlama neticesi
+  function frResult(res) {
+    frBusy();
+    frRefresh().then(function () {
+      res = res || {};
+      var rows = "", sk = res.skills || [], h = "", extra = "";
+      if (res.kind === "ilk") {
+        h = '<p class="fr-ttl">İlkin yoxlama</p><p class="fr-sub">Bu, hökm deyil — hər bacarığa 3 sual idi.</p>';
+        sk.forEach(function (x) {
+          var ed = Number(x.emin_deyil) || 0;
+          rows += frRow(x.ad, ed ? ed + " düz cavabda əmin deyildin" : "", '<span class="fr-sc">' + x.ok + " / " + x.n + "</span>");
+        });
+        var bax = res.baxis || [];
+        if (bax.length) {
+          extra = '<details class="fr-bax"><summary>Cavablara bax</summary>' + bax.map(function (b, i) {
+            return '<div class="fr-bq"><p><b>' + (i + 1) + ".</b> " + qt(b.body) + "</p>" + (b.options || []).map(function (o) {
+              return '<div class="fr-bo' + (o.duz ? " duz" : o.secdi ? " sehv" : "") + '">' + qt(o.body) +
+                (o.duz ? " ✓" : o.secdi ? " — sənin cavabın" : "") + "</div>";
+            }).join("") + (b.ok === null || (b.options || []).every(function (o) { return !o.secdi; }) ? '<i class="fr-note">«Bilmirəm» seçdin</i>' : "") +
+            "</div>";
+          }).join("") + "</details>";
+        }
+      } else if (res.kind === "gec") {
+        h = '<p class="fr-ttl">Gecikmiş yoxlama · ' + esc(frDate(res.at)) + '</p><p class="fr-sub">Yeni suallar, köməksiz.</p>';
+        sk.forEach(function (x) {
+          var w = frHokm(x), ed = Number(x.emin_deyil) || 0;
+          rows += frRow(x.ad, esc(w[0]) + (ed ? " · " + ed + " düz cavabda əmin deyildin" : ""), frTag(w[1], w[2]));
+        });
+        (res.sual_yox || []).forEach(function (b) {
+          rows += frRow(frSk(b).ad, "Yeni yoxlama sualı yoxdur — hökm verilmir", "");
+        });
+      } else {
+        h = '<p class="fr-ttl">Ön şərt yoxlaması</p>';
+        sk.forEach(function (x) {
+          var tam = x.ok === x.n;
+          rows += frRow(x.ad, tam ? "Bu yoxlamada " + x.ok + "/" + x.n + " — əsas bacarığın məşqinə keçək"
+                                   : "Boşluq ola bilər · " + x.ok + "/" + x.n + " — əvvəl onu məşq edək",
+                        '<span class="fr-sc">' + x.ok + " / " + x.n + "</span>");
+        });
+      }
+      var nx = frNext(), alt = "";
+      if (res.kind === "ilk" && nx && nx.k && nx.k.onsert) {
+        alt = '<button class="fr-lnk" id="btnFrAlt">Birbaşa məşqə keç</button>';
+      }
+      if (res.kind === "ilk" && !nx) {
+        if (FR.due) extra = '<p class="fr-sub">Gecikmiş yoxlama: <b>' + esc(frDate(FR.due)) + "</b> — yeni suallarla.</p>" + extra;
+        alt = '<button class="fr-lnk" id="btnFrMore">Yenə də məşq et</button>';
+      }
+      show(h + '<div class="card">' + rows + "</div>" +
+        '<button class="btn go wide" id="btnFrGo">' + esc(nx ? nx.t : "Bitir") + "</button>" + alt + extra);
+      on("btnFrGo", "click", function () { if (nx) nx.f(); else screenTests(); });
+      on("btnFrAlt", "click", function () { frMesq(nx.k.bac); });
+      on("btnFrMore", "click", function () { var e0 = frEsas()[0]; if (e0) frMesq(e0.bac); });
+    }).catch(function (e) { errScreen(e, function () { frResult(res); }); });
   }
 
   var MQ = null;   // mesq veziyyeti

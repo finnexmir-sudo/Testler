@@ -581,3 +581,32 @@ details.fbd summary .fbdot::before{content:"";width:6px;height:6px;border-radius
 /* 942 (B7/B8): tapsiriq veziyyeti ve az cavabli movzu */
 .hal.gecikib{color:var(--err);font-weight:600}
 .myr .best.wchk{font-size:13px;font-weight:600;white-space:nowrap}
+/* 944: ferdi oyrenme sinagi (kesrler) - maket kesr-ekran-layihesi v2 */
+.fr-card .fr-sub{margin:0 0 10px}
+.fr-step{font-size:13px;color:var(--fg-3);margin:0 0 8px}
+.fr-note{font-size:13px;color:var(--fg-3);margin:6px 0}
+.fr-ttl{font-size:22px;font-weight:700;margin:6px 0 4px}
+.fr-sub{color:var(--fg-3);margin:0 0 14px;font-size:14.5px}
+.fr-txt{font-size:15.5px;line-height:1.5;margin:6px 0 10px}
+.fr-num{background:var(--n-50);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5}
+.fr-sure{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14.5px;color:var(--fg-2);margin:2px 0 6px}
+.fr-sure input{width:20px;height:20px}
+.opt.fr-idk .k{background:var(--n-150);color:var(--fg-2)}
+.fr-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.fr-row:last-child{border-bottom:0}
+.fr-row b{font-weight:600}
+.fr-row i{font-style:normal;font-size:13px;color:var(--fg-3);display:block;margin-top:2px}
+.fr-sc{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fr-tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--n-100);color:var(--fg-2);white-space:nowrap}
+.fr-tag.ok{background:var(--ok-tint);color:var(--ok)}
+.fr-tag.warn{background:#fff4e5;color:#b54708}
+.fr-hint{background:#f4f8ff;border:1px solid #d7e3fb;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14.5px;line-height:1.45}
+.fr-dots{letter-spacing:3px;font-size:16px;color:var(--brand)}
+.fr-lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font:inherit;font-size:14.5px;color:var(--brand);font-weight:600;background:none;border:0;cursor:pointer}
+.fr-bax{margin-top:14px}
+.fr-bax summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--brand);cursor:pointer}
+.fr-bq{border-top:1px solid var(--line);padding:10px 0}
+.fr-bq p{margin:0 0 6px}
+.fr-bo{font-size:14.5px;padding:4px 0;color:var(--fg-2)}
+.fr-bo.duz{color:var(--ok);font-weight:600}
+.fr-bo.sehv{color:var(--err)}
