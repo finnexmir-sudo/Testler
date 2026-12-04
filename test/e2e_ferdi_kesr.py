@@ -71,7 +71,9 @@ insert into public.students (id, account_id, class_id, created_by, full_name, di
   ('dddd0000-0000-0000-0000-00000000e944', 'aaaa0000-0000-0000-0000-00000000e944', 'cccc0000-0000-0000-0000-00000000e944',
    '11110000-0000-0000-0000-00000000e944', 'Sınaq Şagird', 'Sınaq Ş.', 'FRE2E001', 'VFRE2E01'),
   ('dddd0000-0000-0000-0000-00000000e945', 'aaaa0000-0000-0000-0000-00000000e944', 'cccc0000-0000-0000-0000-00000000e944',
-   '11110000-0000-0000-0000-00000000e944', 'Pilotsuz Şagird', 'Pilotsuz Ş.', 'FRE2E002', 'VFRE2E02');
+   '11110000-0000-0000-0000-00000000e944', 'Pilotsuz Şagird', 'Pilotsuz Ş.', 'FRE2E002', 'VFRE2E02'),
+  ('dddd0000-0000-0000-0000-00000000e946', 'aaaa0000-0000-0000-0000-00000000e944', 'cccc0000-0000-0000-0000-00000000e944',
+   '11110000-0000-0000-0000-00000000e944', 'Çətin Yol', 'Çətin Y.', 'FRE2E003', 'VFRE2E03');
 insert into public.topics (id, subject_id, level_id, slug, name, sort)
 select 'eeee0000-0000-0000-0000-00000000e944', s.id, l.id, 'e2e-fer-fesil', 'Kəsrlər (sınaq fəsli)', 9993
   from public.subjects s, public.levels l where s.slug = 'riyaziyyat' and l.code = '5';
@@ -133,7 +135,7 @@ OPT = {r["o"]: (r["ok"], r["bac"]) for r in db("""
   select o.id::text o, o.is_correct ok, substr((select t from unnest(q.tags) t where t like 'bac:%%' limit 1), 5) bac
     from public.question_options o join public.questions q on q.id = o.question_id where q.ext_key like 'e2efer-%%'""")}
 db("""update public.app_state set val = jsonb_build_object('ders', %s, 'gecikme_gun', 2,
-        'students', jsonb_build_array('dddd0000-0000-0000-0000-00000000e944'),
+        'students', jsonb_build_array('dddd0000-0000-0000-0000-00000000e944', 'dddd0000-0000-0000-0000-00000000e946'),
         'test', jsonb_build_array('dddd0000-0000-0000-0000-00000000e944')) where key = 'ferdi'""", (D,))
 
 def sw(pg): return pg.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
@@ -379,11 +381,107 @@ with sync_playwright() as pw:
     vt = vp.inner_text("#frCard")
     ok("Gecikmiş yoxlama · 3/4, köməksiz" in vr[0] and "keçdi" in vr[0] and "Gecikmiş yoxlama · 3/3" in vr[1]
        and "Çətinlik var · gecikmiş yoxlama 0/3" in vr[2], "valideyn: şagirdin nəticəsi ilə eyni", vr)
-    ok("Növbəti addım:" in vt and "Çıxma — məşq" in vt, "valideyn: «Növbəti addım: Çıxma — məşq»", vt.replace("\n", " "))
+    #  946: valideyn novbeti addimi serverden alir - sagirdin esas duymesi ile eyni is («Çıxma: əvvəl ön şərti yoxlayaq»)
+    ok("Növbəti addım: Çıxma — əvvəl ön şərt yoxlaması" in vt, "valideyn: «Növbəti addım: Çıxma — əvvəl ön şərt yoxlaması» (şagird düyməsi ilə eyni)",
+       vt.replace("\n", " "))
     if SHOT:
         vp.screenshot(path=SHOT + "/fr_V_netice_390.png", full_page=True)
         vp.set_viewport_size({"width": 1280, "height": 900}); vp.wait_for_timeout(200)
         vp.screenshot(path=SHOT + "/fr_V_netice_1280.png", full_page=True)
+    vctx.close(); ctx.close()
+
+    print("L · Çətin yol (946): ilkin hamısı «Bilmirəm» → ön şərt → ƏKOB, Bərabər kəsr → əsas məşqə qayıdış")
+    def parent_next(vp):
+        vp.reload(); vp.wait_for_selector("#frCard .frv-row", timeout=20000)
+        m = re.search(r"Növbəti addım:\s*([^\n.]+)", vp.inner_text("#frCard"))
+        return m.group(1).strip().rstrip(".") if m else ""
+    def mesq_until_ok(pg, n=10):
+        for i in range(n):
+            mesq_answer(pg, True)
+            if "Nəticəyə bax" in pg.inner_text("#btnFrNx"): break
+            mesq_next(pg)
+        good = "Məşqdə uğurlu" in pg.inner_text("#frFb")
+        mesq_next(pg)
+        return good
+    def go_mesq(pg):
+        pg.click("#btnFrGo"); pg.wait_for_selector("#frO, #btnFrGo", timeout=15000); pg.wait_for_timeout(300)
+        if pg.locator("#frO").count() == 0:                       # izah ekrani: «Məşqə keç»
+            pg.click("#btnFrGo"); pg.wait_for_selector("#frO", timeout=15000)
+    ctx = br.new_context(); pg = page(ctx)
+    pg.goto(STUDENT); pg.wait_for_selector("#btnIn", timeout=15000)
+    pg.fill("#code", "FRE2E003"); pg.click("#btnIn"); pg.wait_for_selector("#btnFr", timeout=20000)
+    vctx = br.new_context(); vp = page(vctx)
+    vp.goto(PARENT); vp.wait_for_selector("#code", timeout=15000)
+    vp.fill("#code", "VFRE2E03"); vp.click("#btnIn"); vp.wait_for_selector("#frCard", timeout=20000)
+    #  canli 04.12: ilk acilisda «canceling statement due to statement timeout» usaga gosterilirdi
+    def tmo(route):
+        route.fulfill(status=500, content_type="application/json",
+                      body='{"code":"57014","message":"canceling statement due to statement timeout"}')
+    pg.route("**/rpc/rpc_ferdi_start", tmo)
+    pg.click("#btnFr"); pg.wait_for_selector("#btnRetry", timeout=15000)
+    t = pg.inner_text("#main")
+    ok("Server gec cavab verdi" in t and "statement" not in t, "timeout: uşağa texniki mesaj yox, «Server gec cavab verdi»", t.replace("\n", " ")[:120])
+    pg.unroute("**/rpc/rpc_ferdi_start", tmo)
+    pg.click("#btnRetry"); pg.wait_for_selector("#frO", timeout=15000)
+    ok(step(pg) == "İlkin yoxlama · 1 / 9", "«Yenidən cəhd et» → ilkin yoxlama açılır", step(pg))
+    for i in range(9):
+        idk(pg); check_next(pg)
+    pg.wait_for_selector(".fr-ttl", timeout=15000)
+    g = pg.inner_text("#btnFrGo").strip()
+    ok(g == "Ortaq məxrəc: əvvəl ön şərti yoxlayaq", "ilkin 0/3 × 3 → «Ortaq məxrəc: əvvəl ön şərti yoxlayaq»", g)
+    pv = parent_next(vp)
+    ok(pv == "Ortaq məxrəc — əvvəl ön şərt yoxlaması", "valideyn eyni addım: «Ortaq məxrəc — əvvəl ön şərt yoxlaması»", pv)
+    pg.click("#btnFrGo"); pg.wait_for_selector("#frO", timeout=15000)
+    ok(step(pg).startswith("Ön şərt yoxlaması"), "ön şərt yoxlaması açıldı", step(pg))
+    for i in range(10):
+        if pg.locator(".fr-ttl").count(): break
+        pick(pg, False); check_next(pg)
+    pg.wait_for_selector(".fr-ttl", timeout=15000)
+    rows = pg.eval_on_selector_all(".fr-row", "els => els.map(e => e.innerText.replace(/\\n/g, ' '))")
+    g = pg.inner_text("#btnFrGo").strip()
+    ok(len(rows) == 2 and all("əvvəl onu məşq edək" in r for r in rows) and g == "ƏKOB — məşq et",
+       "ön şərt: ƏKOB və Bərabər kəsr boşluq → «ƏKOB — məşq et»", [rows, g])
+    shot(pg, "L1_onsert")
+    go_mesq(pg); ok(step(pg) == "Məşq · ƏKOB", "ƏKOB məşqi", step(pg))
+    ok(mesq_until_ok(pg), "ƏKOB: məşqdə uğurlu")
+    g = pg.inner_text("#btnFrGo").strip()
+    ok(g == "Bərabər kəsr — məşq et", "növbəti: «Bərabər kəsr — məşq et»", g)
+    go_mesq(pg); ok(step(pg) == "Məşq · Bərabər kəsr", "Bərabər kəsr məşqi", step(pg))
+    ok(mesq_until_ok(pg), "Bərabər kəsr: məşqdə uğurlu")
+    g = pg.inner_text("#btnFrGo").strip()
+    #  GPT bloku (04.12): burada «Toplama: əvvəl ön şərti yoxlayaq» -> tekrar yoxlama -> «yeni sual yoxdur» ilismesi idi
+    ok(g == "Məşqə başla — Ortaq məxrəc", "ön şərtdən sonra yoxlamanı başladan bacarığa qayıdış: «Məşqə başla — Ortaq məxrəc»", g)
+    shot(pg, "L2_qayidis")
+    pv = parent_next(vp)
+    ok(pv == "Ortaq məxrəc — məşq", "valideyn eyni addım: «Ortaq məxrəc — məşq»", pv)
+    home(pg)
+    ok(pg.inner_text("#btnFr").strip() == "Davam et" and "Ortaq məxrəc" in pg.inner_text("#ferBox"),
+       "ana ekran kartı: «Davam et», Ortaq məxrəc", pg.inner_text("#ferBox").replace("\n", " "))
+    pg.click("#btnFr"); pg.wait_for_selector("#frO, #btnFrGo", timeout=15000); pg.wait_for_timeout(300)
+    if pg.locator("#frO").count() == 0: pg.click("#btnFrGo"); pg.wait_for_selector("#frO", timeout=15000)
+    ok(step(pg) == "Məşq · Ortaq məxrəc", "düymə dediyini edir: Ortaq məxrəc məşqi açılır", step(pg))
+    ok(mesq_until_ok(pg), "Ortaq məxrəc: məşqdə uğurlu")
+    g = pg.inner_text("#btnFrGo").strip()
+    ok(g == "Məşqə başla — Toplama", "sonra Toplama məşqi (ön şərtlər artıq yoxlanıb, təkrar yoxlama yox)", g)
+    pv = parent_next(vp)
+    ok(pv == "Toplama — məşq", "valideyn eyni addım: «Toplama — məşq»", pv)
+    shot(pg, "L3_toplama")
+    go_mesq(pg); ok(step(pg) == "Məşq · Toplama", "Toplama məşqi açılır", step(pg))
+
+    print("M · Məşq sualı qurtaranda (946): xəta yox, növbəti addım")
+    #  canli bankda S1-in mesq hovuzu 2 sualdir - evvel «Bu bacarıq üçün məşq sualı yoxdur» xetasinda qalirdi
+    db("update public.questions set status = 'archived' where ext_key like 'e2efer-B-e2e-s2-%%'")
+    mesq_answer(pg, True); mesq_next(pg)
+    t = pg.inner_text("#main")
+    g = pg.inner_text("#btnFrGo").strip() if pg.locator("#btnFrGo").count() else ""
+    ok("yeni məşq sualı qalmayıb" in t and "xəta" not in t.lower() and pg.locator("#btnRetry").count() == 0,
+       "«Bu bacarıq üçün yeni məşq sualı qalmayıb», xəta ekranı yox", t.replace("\n", " ")[:160])
+    ok(g == "Məşqə başla — Çıxma", "növbəti addım: «Məşqə başla — Çıxma»", g)
+    shot(pg, "M1_sual_yox")
+    pv = parent_next(vp)
+    vt = vp.inner_text("#frCard")
+    ok(pv == "Çıxma — məşq" and "Məşq sualı qalmayıb" in vt, "valideyn: Toplama «Məşq sualı qalmayıb», növbəti «Çıxma — məşq»", vt.replace("\n", " "))
+    db("update public.questions set status = 'mesq' where ext_key like 'e2efer-B-e2e-s2-%%'")   # B hovuzu hamisi mesq statusundadir
     vctx.close(); ctx.close(); br.close()
 
 #  pilot bayragini bosalt (basqa testler ferdi axini gormesin)

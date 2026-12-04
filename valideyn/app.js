@@ -91,6 +91,9 @@
       return "İnternet bağlantısı yoxdur. Yenidən cəhd et.";
     }
     if (/Sessiya bitib/i.test(t)) return "Giriş vaxtı bitib. Kodu yenidən yaz.";
+    var c = e && e.body && e.body.code ? String(e.body.code) : "";
+    if (c === "57014" || /statement timeout|canceling statement/i.test(t)) return "Server gec cavab verdi. Yenidən cəhd et.";
+    if (/^(PGRST|42|XX|53|58)/.test(c)) return "Texniki xəta baş verdi. Yenidən cəhd et.";
     return t;
   }
   function setBusy(id, on2, label) {
@@ -127,17 +130,24 @@
           soz = k.result === "yeniden" ? "Yenidən məşq · gecikmiş yoxlama " + k.ok + "/" + k.n
               : k.result === "aydin_deyil" ? "Nəticə aydın deyil · " + k.ok3 + "/3 — yenidən məşq"
               : k.result === "cetin" ? "Çətinlik var · gecikmiş yoxlama " + k.ok3 + "/3"
+              : k.result === "mesq_sual_yox" ? "Məşq sualı qalmayıb — sonra davam edəcək"
               : "Məşq davam edir · ilkin yoxlama " + ilk;
           tag = "məşqdə"; cls = k.result === "cetin" ? "warn" : "";
-          if (!next) next = esc(k.ad) + " — məşq";
         } else {
           soz = "Hələ yoxlanmayıb";
         }
         rows += '<div class="frv-row"><div><b>' + esc(k.ad) + "</b><i>" + esc(soz) + "</i></div>" +
           (tag ? '<span class="frv-tag ' + cls + '">' + esc(tag) + "</span>" : "") + "</div>";
       });
-      if (!v.ilk_bitib) next = "ilkin yoxlama (9 sual)";
-      else if (v.gec_hazir) next = "gecikmiş yoxlama — vaxtı çatıb";
+      //  946: novbeti addim SERVERDEN - sagirdin duymesi ile eyni menbe (app.ferdi_state.next)
+      var n = v.next || null, nad = n && n.ad ? esc(n.ad) : "";
+      if (n) {
+        next = n.kind === "ilk" ? (n.davam ? "ilkin yoxlama (yarımçıqdır)" : "ilkin yoxlama (9 sual)")
+             : n.kind === "gec" ? (n.davam ? "gecikmiş yoxlama (yarımçıqdır)" : "gecikmiş yoxlama — vaxtı çatıb")
+             : n.kind === "onsert" ? nad + " — əvvəl ön şərt yoxlaması" + (n.davam ? " (yarımçıqdır)" : "")
+             : n.rol === "onsert" ? nad + " — ön şərt məşqi"
+             : nad + " — məşq";
+      }
       var gz = sk.filter(function (k) { return k.phase === "gozle" && k.due; })
                  .sort(function (a, b) { return new Date(a.due) - new Date(b.due); })[0];
       if (gz && !v.gec_hazir) due = esc(gz.ad) + " — " + esc(frDateV(gz.due));

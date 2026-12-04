@@ -24,7 +24,10 @@ günlük saxlamanın sübutu deyil, canlı ümumi qayda dəyişmir. Layihə: `or
   `ferdi_ilk / ferdi_mesq / ferdi_gec / ferdi_onsert`). Səbəb: jurnal xətanı udur (şagirdi sındırmasın deyə) — hökm ondan
   asılı olsa, itən sətir hökmü dəyişərdi. Uyğunluq smoke-da yoxlanır (oturum cavabları = jurnal sətirləri).
 - **Kömək (`help`) serverin qeydindən**: ipucu `rpc_ferdi_hint` ilə açılır, oturumda saxlanır, cavab onu jurnala yazır.
-- **Məşqdə «fərqli sual»**: şablon sual yeni rəqəmlərlə fərqli sayılır (sual + dəyərlər). B hovuzu bacarıq başına 8–11 sualdır;
+- **Məşqdə «fərqli sual»** (946-dan): `eyni:` ailəsi **bir** sual sayılır (A5, `ortaq-plan.md`). Şablon sual yeni
+  rəqəmlərlə hələ fərqli sayılır (sual + dəyərlər) — **açıq qərar** (GPT, 04.12: P2 məşqi 5 eyni quruluşlu şablonla
+  «uğurlu» oldu). Sərt qayda (şablon = bir sual) canlı bankla P1 (3 şablon), P2 (1 şablon) və S1 (2 sual) məşqini
+  bitirilməz edir — əvvəl bank materialı lazımdır. B hovuzu bacarıq başına 8–11 sualdır;
   qurtaranda şablonlar yeni rəqəmlərlə davam edir. Şablonun yeni rəqəmləri bu bacarığın məşqində həmin suala verilmiş
   rəqəmlərdən fərqli seçilir (alınmasa ən azı son 4-dən) — yoxsa eyni sual ard-arda gəlir və «son 5» şərti ödənmir
   (e2e-də tapıldı: tək P şablonu `a=7, a=7`; smoke 33).
@@ -37,10 +40,37 @@ günlük saxlamanın sübutu deyil, canlı ümumi qayda dəyişmir. Layihə: `or
 - **Təsir**: pilot hesabda (yalnız orada) bu dərsin müəllim testi ehtiyat çıxandan sonra 19 sualdır — dərs testi qapısı (20)
   orada açılmır. Digər hesablarda heç nə dəyişmir (smoke 25–28).
 
+## 946 — canlı sınağın düzəlişləri (GPT, 04.12)
+
+`db/946_ferdi_kesr_duzelis.sql`, 944-dən sonra (944 canlıda olduğu kimi qalır). Kök səbəblər və düzəlişlər:
+
+1. **Ön şərtdən sonra əsas məşqə qayıdış yox idi.** Müştəri əsas bacarıqları «ön şərt bayrağı olan əvvəl» sıralayırdı:
+   S1-in ön şərti bitəndə bayraq silinir → S2-nin ön şərtinə keçirdi; o yoxlama artıq yoxlanmış P2-ni təkrar yoxlayırdı,
+   sual qurtarırdı → «Ön şərt üçün yeni sual yoxdur». İndi **növbəti addım bir yerdə** — `app.ferdi_state` → `next`:
+   açıq oturum › ilkin › gecikmiş › ön şərt məşqi (P) › ön şərtdə boşluq çıxan əsas bacarıq › ön şərt yoxlamasını bu
+   dövrdə başlatmış əsas bacarıq › yoxlanacaq ön şərti qalan əsas bacarıq › qalanlar `sira` ilə.
+2. **Ön şərt yoxlaması yalnız hələ yoxlanmamışı yoxlayır** (`app.ferdi_onsert_qalan`). Qalmayıbsa — xəta yox, `done`.
+3. Əsas bacarığın məşqinə keçəndə (o cümlədən «Birbaşa məşqə keç») ön şərt tövsiyəsi bağlanır.
+4. **Valideyn kartı** növbəti addımı özü hesablamır — `rpc_parent_ferdi.next` (şagirdin düyməsi ilə eyni).
+5. **İlk açılışda timeout**: ilkin yoxlama sualları bütün bankı (54 min) sətir-sətir funksiya ilə oxuyurdu. İndi
+   `tags @> hovuz:…:A` (GIN indeksi): 476 ms (soyuq) → 9 ms. Texniki SQL mesajı uşağa/valideynə göstərilmir
+   (57014, PGRST, 42xxx… → «Server gec cavab verdi» / «Texniki xəta»).
+6. **Məşq sualı qurtaranda xəta yox.** Canlı bankda S1 (ortaq məxrəc) məşq hovuzu **2 sualdır**, şablon yoxdur — 946-sız
+   S1 məşqi 2 cavabdan sonra «Bu bacarıq üçün məşq sualı yoxdur» xətası ilə dayanırdı (yerli canlı nüsxədə təkrarlandı).
+   İndi məşq «sual qalmayıb» nəticəsi ilə bağlanır (`result = mesq_sual_yox`), bacarıq növbəti addımda keçilir.
+   **Bank işi**: S1 üçün məşq materialı (digər bacarıqlarda 10–12 sual).
+7. «Son 5»-də `eyni:` ailəsi bir sual (yuxarıda).
+
+946-ın sonu (SQL Editor): pilot şagirdlərin növbəti addımı + `hazir_946` (kod göstərilmir).
+Canlı Sınaq B. vəziyyəti (944-ün səhv yolu: S2 ön şərti yoxlanıb, S3-ün ki xəta verib) yerli nüsxədə təkrarlandı:
+946-dan sonra növbəti addım «Ortaq məxrəcə gətirmə — məşq» — sıfırlamaq lazım deyil.
+
 ## Yoxlama
 
-- `db/test/smoke_ferdi_kesr.sql` — 33 bənd (uydurma suallar).
-- `test/e2e_ferdi_kesr.py` — tam yol, 390 / 1280 şəkillər (`SHOT_DIR`).
+- `db/test/smoke_ferdi_kesr.sql` — 41 bənd (uydurma suallar); 34–41 — 946 (çətin yol, qayıdış, boş ön şərt, valideyn
+  `next`, sual qurtarması, `eyni:` ailəsi). 946-sız 34–37 XETA verir.
+- `test/e2e_ferdi_kesr.py` — tam yol, 390 / 1280 şəkillər (`SHOT_DIR`); L — GPT-nin çətin yolu (hamısı «Bilmirəm» →
+  ön şərt → ƏKOB, Bərabər kəsr → «Məşqə başla — Ortaq məxrəc» → Toplama), timeout ekranı; M — məşq sualı qurtarması.
 - `db/test/canli_yoxla.sql` sətri «944 …».
 
 ## Qeyd (köhnə, 944-ə aid deyil)
@@ -51,6 +81,7 @@ günlük saxlamanın sübutu deyil, canlı ümumi qayda dəyişmir. Layihə: `or
 ## Canlıya (Sahib)
 
 Bir fayl kimi (sessiya yığır, repoya girmir — bank mətni var): `944` → `05_grants` → bank `1613` → `945`. Tək tək də olar, eyni sıra ilə.
+Sonra (04.12): `946` — tək fayl, bank mətni yoxdur; təkrar işlətmək zərərsizdir.
 Tekrar işlətmək zərərsizdir. SQL Editor yalnız son sorğunun nəticəsini göstərir — 945-in sonu 2 sətir verir:
 süni şagird, giriş kodu, valideyn kodu, `pilotda`, `hazir` (944 funksiyaları + anon hüququ + 1613 + ehtiyat qorunması).
 

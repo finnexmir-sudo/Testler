@@ -208,6 +208,10 @@
     if (/failed to fetch|networkerror|load failed/i.test(t)) {
       return "İnternet bağlantısı yoxdur. Yenidən cəhd et.";
     }
+    //  texniki baza mesaji usaga gosterilmir (canli: «canceling statement due to statement timeout», 04.12)
+    var c = e && e.body && e.body.code ? String(e.body.code) : "";
+    if (c === "57014" || /statement timeout|canceling statement/i.test(t)) return "Server gec cavab verdi. Yenidən cəhd et.";
+    if (/^(PGRST|42|XX|53|58)/.test(c)) return "Texniki xəta baş verdi. Yenidən cəhd et.";
     return t.replace(/^.*?:\s*/, "");
   }
 
@@ -2075,30 +2079,21 @@
   }
   function frTag(t, cls) { return t ? '<span class="fr-tag ' + (cls || "") + '">' + esc(t) + "</span>" : ""; }
 
-  //  Novbeti addim: aciq oturum -> gecikmis yoxlama -> on sert bacariginin mesqi -> esas bacariq (on sert / mesq)
+  //  Novbeti addim (946-dan SERVERDEN, app.ferdi_state.next - valideyn karti da eynisini gosterir):
+  //  aciq oturum -> ilkin -> gecikmis -> on sert mesqi -> on sertde bosluq cixan / yoxlamani baslatmis esas bacariq -> sira
   function frNext() {
-    if (!FR || !FR.on) return null;
-    var s = FR.session;
-    if (s) {
-      var ad = s.kind === "mesq" ? frSk(s.bac).ad : "";
-      return { t: s.kind === "mesq" ? "Məşqə davam et — " + ad : "Yoxlamanı davam et",
-               f: function () { frStart(s.kind, s.bac); } };
+    if (!FR || !FR.on || !FR.next) return null;
+    var n = FR.next, k = n.bac ? frSk(n.bac) : null;
+    if (n.davam) {
+      return { t: n.kind === "mesq" && k ? "Məşqə davam et — " + k.ad : "Yoxlamanı davam et",
+               f: function () { frStart(n.kind, n.bac); } };
     }
-    if (!FR.ilk_bitib) return { t: "Başla", f: function () { frStart("ilk"); } };
-    if (FR.gec_hazir) return { t: "Yoxla", f: function () { frStart("gec"); } };
-    var p = (FR.skills || []).filter(function (k) { return k.rol === "onsert" && k.phase === "mesq"; })[0];
-    if (p) return { t: p.ad + " — məşq et", f: function () { frMesq(p.bac); } };
-    var m = frEsas().filter(function (k) { return k.phase === "mesq"; });
-    m.sort(function (a, b) {
-      return (b.onsert ? 1 : 0) - (a.onsert ? 1 : 0) ||
-        ((a.detail && a.detail.ok) || 0) - ((b.detail && b.detail.ok) || 0) || 0;
-    });
-    if (m.length) {
-      var k = m[0];
-      if (k.onsert) return { t: k.ad + ": əvvəl ön şərti yoxlayaq", f: function () { frStart("onsert", k.bac); }, k: k };
-      return { t: "Məşqə başla — " + k.ad, f: function () { frMesq(k.bac); }, k: k };
-    }
-    return null;
+    if (n.kind === "ilk") return { t: "Başla", f: function () { frStart("ilk"); } };
+    if (n.kind === "gec") return { t: "Yoxla", f: function () { frStart("gec"); } };
+    if (!k) return null;
+    if (n.kind === "onsert") return { t: k.ad + ": əvvəl ön şərti yoxlayaq", f: function () { frStart("onsert", k.bac); }, k: k, on: true };
+    if (k.rol === "onsert") return { t: k.ad + " — məşq et", f: function () { frMesq(k.bac); } };
+    return { t: "Məşqə başla — " + k.ad, f: function () { frMesq(k.bac); }, k: k };
   }
 
   function loadFerdi() {
@@ -2130,7 +2125,7 @@
         var kk = nx.k;
         line = kk ? "Məşq: " + esc(kk.ad) + (kk.last5 && kk.last5.n ? " · " + esc(frL5(kk.last5)) : "") : "";
         if (!kk) line = esc(nx.t);
-        btn = kk && kk.onsert ? "Ön şərti yoxla" : "Davam et";
+        btn = nx.on ? "Ön şərti yoxla" : "Davam et";
       } else if (st.due) {
         line = "Növbəti yoxlama: <b>" + esc(frDate(st.due)) + "</b>";
       } else {
@@ -2330,6 +2325,8 @@
         if (k.phase === "gozle" && k.result === "mesq_ok") {
           rows += frRow(k.ad, esc(frL5(k.detail && k.detail.last5)) + (k.due ? " · növbəti yoxlama: " + esc(frDate(k.due)) : ""),
                         frTag("məşqdə uğurlu", "ok"));
+        } else if (k.phase === "mesq" && k.result === "mesq_sual_yox") {
+          rows += frRow(k.ad, "Məşq sualı qalmayıb", frTag("məşqdə"));
         } else if (k.phase === "mesq") {
           rows += frRow(k.ad, "Məşq davam edir" + (k.last5 && k.last5.n ? " · " + esc(frL5(k.last5)) : ""), frTag("məşqdə"));
         }
@@ -2373,17 +2370,24 @@
         (res.sual_yox || []).forEach(function (b) {
           rows += frRow(frSk(b).ad, "Yeni yoxlama sualı yoxdur — hökm verilmir", "");
         });
+      } else if (res.kind === "mesq") {
+        //  946: bu bacarigin mesq suallari qurtarib - ilisme yox, novbeti addima kecilir
+        h = '<p class="fr-ttl">Məşq</p>';
+        rows += frRow(frSk(res.bac).ad, "Bu bacarıq üçün yeni məşq sualı qalmayıb — növbəti addıma keçək" +
+                      (res.last5 && res.last5.n ? " · " + esc(frL5(res.last5)) : ""), frTag("sual qalmayıb"));
       } else {
         h = '<p class="fr-ttl">Ön şərt yoxlaması</p>';
         sk.forEach(function (x) {
           var tam = x.ok === x.n;
-          rows += frRow(x.ad, tam ? "Bu yoxlamada " + x.ok + "/" + x.n + " — əsas bacarığın məşqinə keçək"
+          rows += frRow(x.ad, tam ? "Bu yoxlamada " + x.ok + "/" + x.n + " — bu ön şərt yerindədir"
                                    : "Boşluq ola bilər · " + x.ok + "/" + x.n + " — əvvəl onu məşq edək",
                         '<span class="fr-sc">' + x.ok + " / " + x.n + "</span>");
         });
+        //  946: yoxlanacaq on sert / sual qalmayib - ilisme yox, novbeti addim esas mesqdir
+        if (!sk.length) rows += frRow(frSk(res.bac).ad, "Ön şərtlər artıq yoxlanıb — yeni yoxlama lazım deyil", "");
       }
       var nx = frNext(), alt = "";
-      if (res.kind === "ilk" && nx && nx.k && nx.k.onsert) {
+      if (res.kind === "ilk" && nx && nx.on) {
         alt = '<button class="fr-lnk" id="btnFrAlt">Birbaşa məşqə keç</button>';
       }
       if (res.kind === "ilk" && !nx) {
