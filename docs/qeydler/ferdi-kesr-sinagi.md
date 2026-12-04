@@ -50,10 +50,13 @@ günlük saxlamanın sübutu deyil, canlı ümumi qayda dəyişmir. Layihə: `or
 
 ## Canlıya (Sahib)
 
-1. SQL Editor: `db/944_ferdi_kesr.sql`, sonra `db/05_grants.sql`. `canli_yoxla.sql` → «944» sətri `true`.
-2. Bank faylı (sual bankı sessiyası): `ferdi_skill` + `ferdi_hint` doldurulması (`plan/ferdi/kesr_metn.json`-dan).
-   Doldurulmayana qədər pilot bayrağı olsa belə heç kim kartı görmür (`ferdi_ders` bacarıq tələb edir).
-3. Müəllim panelində süni test qrupu və 1–2 süni şagird; id-lərini bayrağa yazmaq:
-   `update public.app_state set val = val || jsonb_build_object('students', jsonb_build_array('<id1>', '<id2>'), 'test', jsonb_build_array('<id1>', '<id2>')) where key = 'ferdi';`
-4. Vaxtı irəli çəkmək (yalnız test şagirdi): `select app.ferdi_test_vaxt('<id>');`
-5. Söndürmək: `update public.app_state set val = val || '{"students": []}' where key = 'ferdi';`
+Bir fayl kimi (sessiya yığır, repoya girmir — bank mətni var): `944` → `05_grants` → bank `1613` → `945`. Tək tək də olar, eyni sıra ilə.
+Tekrar işlətmək zərərsizdir. SQL Editor yalnız son sorğunun nəticəsini göstərir — 945-in sonu 2 sətir verir:
+süni şagird, giriş kodu, valideyn kodu, `pilotda`, `hazir` (944 funksiyaları + anon hüququ + 1613 + ehtiyat qorunması).
+
+- `db/945_ferdi_pilot_hesab.sql` — **davamlı süni pilot hesabı**: «Fərdi sınaq (test)» hesabı (admin istifadəçisinə bağlı, amma
+  `account_members`-də yoxdur → adminin panelində görünmür; `is_demo = false` → 24 saatlıq nümunə təmizləyicisi silmir),
+  5-ci sinif qrupu, 2 süni şagird («Sınaq Bir», «Sınaq İki»), ikisi də bayraqda (`students` + `test`). **Kodlar işlədiləndə
+  təsadüfi yaranır** — faylda / repoda yoxdur, ortaq fayla yazılmır. Lokal `run.sh`-də yoxdur (1613 bankdadır).
+- Vaxtı irəli çəkmək (yalnız test şagirdi): `select app.ferdi_test_vaxt('<id>');`
+- Söndürmək: `update public.app_state set val = val || '{"students": [], "test": []}' where key = 'ferdi';`
