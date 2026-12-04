@@ -196,6 +196,7 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 942_gostericiler.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 943_cavab_jurnali.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 944_ferdi_kesr.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 946_ferdi_kesr_duzelis.sql
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 947_ferdi_kesr_aile.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 07_seed_tests.sql
 bank 16_bank_riy4.sql
 bank 17_bank_sinif4.sql

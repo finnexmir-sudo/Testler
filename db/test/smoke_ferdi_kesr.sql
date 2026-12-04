@@ -10,6 +10,7 @@
 --       2/3 -> 4-cu sual; A5 v2 hokmleri (kecdi_3, kecdi_4, yeniden, aydin_deyil, cetin); ikinci tur C2-den; sual yoxdursa hokm yox
 --   6 · ehtiyat: pilot hesabda generate_pick / daily_pool / practice_pool / mesq_pool C/C2/P secmir, basqa hesabda secir
 --   7 · valideyn karti: eyni veziyyet, oturum ve sual getmir;  8 · jurnal: her cavab bir setir;  9 · huquq
+--  11 · 947: sablon yeni reqemle bir aile, P yoxlama/mesq hovuzu ayri, sual_yox bayragi yeni materialla acilir
 --  10 · cetin yol (946): on sertden sonra yoxlamani baslatmis esas bacarigin mesqine qayidis, bos on sert yoxlamasi xetasiz, valideyn next = sagird next
 -- =====================================================================
 \set ON_ERROR_STOP on
@@ -66,7 +67,7 @@ insert into public.ferdi_hint (bac, pille, metn)
 select b, p, 'ipucu ' || b || ' ' || p from unnest(array['smk-s1','smk-s2','smk-s3','smk-p1','smk-p2']) b, generate_series(1, 2) p;
 
 --  suallar: ext smkfer-<hovuz>-<bacariq>-<n>.  A 3 / B 4 + 1 sablon / C 4 / C2 3 (her esas bacariq);
---  P 3 + 1 sablon.  B-s1-1 ile C-s1-1 eyni ailededir (eyni:smk-e1) - mesqde gorulen C-s1-1 yoxlamaya dusmemelidir.
+--  P 3 (yoxlama, published) + 1 sablon + 4 adi mesq (947).  B-s1-1 ile C-s1-1 eyni ailededir (eyni:smk-e1) - mesqde gorulen C-s1-1 yoxlamaya dusmemelidir.
 insert into public.questions (owner_type, subject_id, level_id, topic_id, tags, kind, body, explanation, difficulty, status, ext_key, params)
 select 'platform', s.id, l.id, 'eeee0000-0000-0000-0000-000000000944',
        array['ders:smk-fer-ders', 'bac:' || x.b, 'hovuz:smk-fer-ders:' || x.h]
@@ -90,7 +91,10 @@ select 'platform', s.id, l.id, 'eeee0000-0000-0000-0000-000000000944',
            union all select 'smk-p1', 'P1', n, 'published', false from generate_series(1, 3) n
            union all select 'smk-p1', 'P1', 4, 'mesq', true
            union all select 'smk-p2', 'P2', n, 'published', false from generate_series(1, 3) n
-           union all select 'smk-p2', 'P2', 4, 'mesq', true) z) x
+           union all select 'smk-p2', 'P2', 4, 'mesq', true
+           --  947: P mesq hovuzu - status mesq (adi suallar); published P yalniz yoxlama ehtiyatidir
+           union all select 'smk-p1', 'P1', n, 'mesq', false from generate_series(5, 8) n
+           union all select 'smk-p2', 'P2', n, 'mesq', false from generate_series(5, 8) n) z) x
  where s.slug = 'riyaziyyat' and l.code = '5';
 insert into public.question_options (question_id, ord, body, is_correct)
 select q.id, o.ord, case when q.params is null then o.b else o.tb end, o.ok
@@ -438,6 +442,31 @@ begin
   insert into pg_temp.netice values (33, 'mesq: sablon sual tekrar deyerle verilmir (son 5 "ferqli sual")', ok);
 end $$;
 
+--  947: (a) sablon yeni reqemle EYNI sual (bir aile); P yoxlamasi yalniz published, P mesqi status mesq
+do $$
+declare t uuid; f int; chk text[]; sec text; s public.ferdi_session;
+begin
+  select id into t from public.questions where ext_key = 'smkfer-P2-smk-p2-4t';
+  begin
+    insert into public.ferdi_session (student_id, ders, kind, bac, qids, qbac, ans, finished_at)
+    values ('dddd0000-0000-0000-0000-000000009441', 'smk-fer-ders', 'mesq', 'smk-p2', array[t, t, t], array['smk-p2', 'smk-p2', 'smk-p2'],
+            jsonb_build_array(jsonb_build_object('q', t, 'p', '{"a": 11}'::jsonb, 'ok', true, 'help', 0, 'bac', 'smk-p2', 'at', now() - interval '2 min'),
+                              jsonb_build_object('q', t, 'p', '{"a": 12}'::jsonb, 'ok', true, 'help', 0, 'bac', 'smk-p2', 'at', now() - interval '1 min'),
+                              jsonb_build_object('q', t, 'p', '{"a": 13}'::jsonb, 'ok', true, 'help', 0, 'bac', 'smk-p2', 'at', now())), now());
+    f := (app.ferdi_last5('dddd0000-0000-0000-0000-000000009441', 'smk-fer-ders', 'smk-p2', null)->>'ferqli')::int;
+    raise exception 'geri al';
+  exception when raise_exception then null;
+  end;
+  insert into pg_temp.netice values (42, 'son 5: sablon 3 ferqli reqemle = 1 ferqli sual (variant a)', f = 1);
+  select array_agg(distinct q.status::text) into chk from public.questions q
+   where q.id = any(app.ferdi_sec('dddd0000-0000-0000-0000-000000009441', 'smk-fer-ders', 'smk-p2', array['P1', 'P2'], 10));
+  s.id := gen_random_uuid(); s.student_id := 'dddd0000-0000-0000-0000-000000009441'; s.ders := 'smk-fer-ders';
+  s.bac := 'smk-p2'; s.kind := 'mesq'; s.idx := 0; s.ans := '[]'; s.qids := '{}'; s.params := '{}';
+  select q.status::text into sec from app.ferdi_mesq_sec(s) m join public.questions q on q.id = m.q;
+  insert into pg_temp.netice values (43, 'P yoxlamasi yalniz published, P mesqi status mesq suallardan; P mesq hovuzu 5 aile',
+    chk = array['published'] and sec = 'mesq' and app.ferdi_mesq_aile('smk-fer-ders', 'smk-p2') = 5);
+end $$;
+
 -- ---------------------------------------------------------------- 8c. cetin yol (946): on sertden esas mesqe qayidis
 --  t4: ilkinde hamisi «Bilmirəm» -> s1 on sert -> p1, p2 bosluq -> p1, p2 mesqi -> NOVBETI s1 MESQI (s2 on serti yox);
 --  s1 ugur -> s2-nin yoxlanacaq on serti qalmir -> s2 mesqi; bos on sert yoxlamasi xeta vermir (cixilmaz dovre yox);
@@ -457,7 +486,7 @@ end $f$;
 do $$
 declare tok text := current_setting('f.t4'); ptok text := public.rpc_parent_login('VFERTST4')->>'token';
         r jsonb; sid uuid; q uuid; i int; n jsonb := '[]'; eyni boolean := true; ok1 boolean; ok2 boolean; ok3 boolean;
-        bos jsonb; err text; g0 text; g1 text; m0 boolean; m1 text; m2 int;
+        bos jsonb; err text; g0 text; g1 text; m0 boolean; m1 text; m2 int; m3 text; m4 boolean; m5 text;
 begin
   r := public.rpc_ferdi_start(tok, 'ilk'); sid := (r->>'id')::uuid;
   for i in 1 .. 9 loop
@@ -542,6 +571,21 @@ begin
   exception when raise_exception then null;
   end;
   insert into pg_temp.netice values (41, 'son 5: eyni: ailesi bir sual sayilir (A5)', m2 = 1);
+  --  947: «sual qalmayib» bayragi - hovuzda >= 4 aile varsa kecilmir, mesq baslayanda silinir; < 4 ailede kecilir
+  begin
+    update public.ferdi_progress set result = 'mesq_sual_yox' where student_id = 'dddd0000-0000-0000-0000-000000009442' and bac = 'smk-s2';
+    m3 := pg_temp.nx(tok);
+    perform public.rpc_ferdi_start(tok, 'mesq', 'smk-s2');
+    m4 := (select result is null from public.ferdi_progress where student_id = 'dddd0000-0000-0000-0000-000000009442' and bac = 'smk-s2');
+    update public.ferdi_session set finished_at = now() where student_id = 'dddd0000-0000-0000-0000-000000009442' and finished_at is null;
+    update public.ferdi_progress set result = 'mesq_sual_yox' where student_id = 'dddd0000-0000-0000-0000-000000009442' and bac = 'smk-s2';
+    update public.questions set status = 'archived' where ext_key like 'smkfer-B-smk-s2-%' and ext_key not like '%-1';
+    m5 := pg_temp.nx(tok);
+    raise exception 'geri al';
+  exception when raise_exception then null;
+  end;
+  insert into pg_temp.netice values (44, 'sual_yox bayragi: yeni materialla (>= 4 aile) s2 yene novbeti, mesq bayragi silir; 1 ailede kecilir',
+    m3 = 'mesq:smk-s2' and m4 and m5 = 'mesq:smk-s3');
   --  aciq mesq oturumu: next davam
   r := public.rpc_ferdi_start(tok, 'mesq', 'smk-s2');
   ok3 := public.rpc_ferdi_state(tok)->'next' @> '{"kind": "mesq", "bac": "smk-s2", "davam": true}';
@@ -564,7 +608,7 @@ end $$;
 
 select n, case when ok then 'OK  ' else 'XETA' end as hal, ad from pg_temp.netice order by n;
 do $$ begin
-  if exists (select 1 from pg_temp.netice where not ok) or (select count(*) from pg_temp.netice) <> 41 then
+  if exists (select 1 from pg_temp.netice where not ok) or (select count(*) from pg_temp.netice) <> 44 then
     raise exception 'smoke_ferdi_kesr: XETA var';
   end if;
 end $$;

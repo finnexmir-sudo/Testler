@@ -118,6 +118,8 @@ for b in (S1, S2, S3):
     rows += [(b, "C", n, "published", False) for n in (1, 2, 3, 4)] + [(b, "C2", n, "published", False) for n in (1, 2, 3)]
 rows += [(P1, "P1", n, "published", False) for n in (1, 2, 3)] + [(P1, "P1", 4, "mesq", True)]
 rows += [(P2, "P2", n, "published", False) for n in (1, 2, 3)] + [(P2, "P2", 4, "mesq", True)]
+#  947: P mesq hovuzu = status mesq (sablon + adi); published P yalniz on sert yoxlamasidir
+rows += [(P1, "P1", n, "mesq", False) for n in (5, 6, 7, 8)] + [(P2, "P2", n, "mesq", False) for n in (5, 6, 7, 8)]
 for (b, h, n, st, tpl) in rows:
     if tpl:
         body, opts, ex, par = "1/{a} + 1/{a} = ?", ["2/{a}", "2/{a+a}", "1/{a+a}"], "Məxrəclər eynidir: surətləri toplayırıq.", '{"vars": {"a": [3, 9]}}'

@@ -24,13 +24,15 @@ günlük saxlamanın sübutu deyil, canlı ümumi qayda dəyişmir. Layihə: `or
   `ferdi_ilk / ferdi_mesq / ferdi_gec / ferdi_onsert`). Səbəb: jurnal xətanı udur (şagirdi sındırmasın deyə) — hökm ondan
   asılı olsa, itən sətir hökmü dəyişərdi. Uyğunluq smoke-da yoxlanır (oturum cavabları = jurnal sətirləri).
 - **Kömək (`help`) serverin qeydindən**: ipucu `rpc_ferdi_hint` ilə açılır, oturumda saxlanır, cavab onu jurnala yazır.
-- **Məşqdə «fərqli sual»** (946-dan): `eyni:` ailəsi **bir** sual sayılır (A5, `ortaq-plan.md`). Şablon sual yeni
-  rəqəmlərlə hələ fərqli sayılır (sual + dəyərlər) — **açıq qərar** (GPT, 04.12: P2 məşqi 5 eyni quruluşlu şablonla
-  «uğurlu» oldu). Sərt qayda (şablon = bir sual) canlı bankla P1 (3 şablon), P2 (1 şablon) və S1 (2 sual) məşqini
-  bitirilməz edir — əvvəl bank materialı lazımdır. B hovuzu bacarıq başına 8–11 sualdır;
-  qurtaranda şablonlar yeni rəqəmlərlə davam edir. Şablonun yeni rəqəmləri bu bacarığın məşqində həmin suala verilmiş
-  rəqəmlərdən fərqli seçilir (alınmasa ən azı son 4-dən) — yoxsa eyni sual ard-arda gəlir və «son 5» şərti ödənmir
-  (e2e-də tapıldı: tək P şablonu `a=7, a=7`; smoke 33).
+- **Məşqdə «fərqli sual» = ailə** (947, Sahib 04.12 «(a)»): `eyni:` qrupu və ya tək sual. Şablon sual yeni rəqəmlərlə
+  **eyni** sual sayılır. A5: son 5 cavabda ≥ 4 düz, ≥ 4 fərqli ailə, ≥ 3 köməksiz. Şablona yenə yeni rəqəmlər verilir
+  (eyni misal təkrar görünməsin), amma «son 5»-də bir ailədir.
+- **Məşq hovuzu** (947): əsas bacarıq — B; ön şərt — P1/P2-nin `status = mesq` sualları (şablon və adi). P-nin `published`
+  sualları ön şərt **yoxlaması** üçün ehtiyatdır (`ferdi_sec` yalnız onları seçir). Bank 1614/1615 (04.12): S1 9, P1 7, P2 7,
+  S2 12, S3 8 ailə.
+- **Məşq seçimi ailə növbəsi ilə** (947): əvvəl verilməmiş ailə, sonra son 4 cavabda olmayan, az verilən. Hovuz qurtaranda
+  dövrə təkrarlanır. 4-dən az ailə — uğur mümkün deyil: dövrədə hamısı verilibsə məşq «sual qalmayıb» ilə bağlanır.
+  Bu bayraq hovuzda ≥ 4 ailə olanda keçilmir və məşq başlayanda silinir — köhnə hesab yeni materialla özü davam edir.
 - **4-cü sual**: əvvəl C-nin artığı, sonra C2 (ikinci turda əksinə). Görülməmiş yoxdursa — «Nəticə aydın deyil · 2/3».
   Bacarıq üçün 3 görülməmiş sual yoxdursa — «Yeni yoxlama sualı yoxdur», hökm verilmir, tarix silinir.
 - **Ön şərt yoxlaması**: S1 → P1 + P2; S2/S3 → P2 + S1 (S1 ilkin 3/3 və ya keçibsə yalnız P2). S1 ön şərt kimi B hovuzunun
@@ -59,7 +61,7 @@ günlük saxlamanın sübutu deyil, canlı ümumi qayda dəyişmir. Layihə: `or
    S1 məşqi 2 cavabdan sonra «Bu bacarıq üçün məşq sualı yoxdur» xətası ilə dayanırdı (yerli canlı nüsxədə təkrarlandı).
    İndi məşq «sual qalmayıb» nəticəsi ilə bağlanır (`result = mesq_sual_yox`), bacarıq növbəti addımda keçilir.
    **Bank işi**: S1 üçün məşq materialı (digər bacarıqlarda 10–12 sual).
-7. «Son 5»-də `eyni:` ailəsi bir sual (yuxarıda).
+7. «Son 5»-də `eyni:` ailəsi bir sual (yuxarıda). 947-də şablon da bir ailə oldu.
 
 946-ın sonu (SQL Editor): pilot şagirdlərin növbəti addımı + `hazir_946` (kod göstərilmir).
 Canlı Sınaq B. vəziyyəti (944-ün səhv yolu: S2 ön şərti yoxlanıb, S3-ün ki xəta verib) yerli nüsxədə təkrarlandı:
@@ -67,7 +69,7 @@ Canlı Sınaq B. vəziyyəti (944-ün səhv yolu: S2 ön şərti yoxlanıb, S3-�
 
 ## Yoxlama
 
-- `db/test/smoke_ferdi_kesr.sql` — 41 bənd (uydurma suallar); 34–41 — 946 (çətin yol, qayıdış, boş ön şərt, valideyn
+- `db/test/smoke_ferdi_kesr.sql` — 44 bənd (42–44: 947) (uydurma suallar); 34–41 — 946 (çətin yol, qayıdış, boş ön şərt, valideyn
   `next`, sual qurtarması, `eyni:` ailəsi). 946-sız 34–37 XETA verir.
 - `test/e2e_ferdi_kesr.py` — tam yol, 390 / 1280 şəkillər (`SHOT_DIR`); L — GPT-nin çətin yolu (hamısı «Bilmirəm» →
   ön şərt → ƏKOB, Bərabər kəsr → «Məşqə başla — Ortaq məxrəc» → Toplama), timeout ekranı; M — məşq sualı qurtarması.
@@ -82,6 +84,8 @@ Canlı Sınaq B. vəziyyəti (944-ün səhv yolu: S2 ön şərti yoxlanıb, S3-�
 
 Bir fayl kimi (sessiya yığır, repoya girmir — bank mətni var): `944` → `05_grants` → bank `1613` → `945`. Tək tək də olar, eyni sıra ilə.
 Sonra (04.12): `946` — tək fayl, bank mətni yoxdur; təkrar işlətmək zərərsizdir.
+Sonra (04.12): bank `1614` → `1615` (bank sessiyası) → `947` (ailə qaydası). 947 bank faylından asılı deyil, amma P və S1
+məşqi materialsız bitmir.
 Tekrar işlətmək zərərsizdir. SQL Editor yalnız son sorğunun nəticəsini göstərir — 945-in sonu 2 sətir verir:
 süni şagird, giriş kodu, valideyn kodu, `pilotda`, `hazir` (944 funksiyaları + anon hüququ + 1613 + ehtiyat qorunması).
 
