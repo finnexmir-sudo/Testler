@@ -2415,7 +2415,9 @@
     sb.rpc("rpc_student_mistakes", {
       p_token: TOKEN, p_topic: tid || null, p_limit: tid ? 3 : 10
     }).catch(function (e) {
-      if (!/PGRST202|not find|does not exist/i.test(fail(e) + " " + (e && e.code || ""))) throw e;
+      //  xam mesaj + kod (fail() texniki mesaji usaq dilinde gizledir - 946)
+      if (!/PGRST202|not find|does not exist/i.test(((e && e.message) || String(e)) + " " + (e && e.code || "") + " " +
+                                                    (e && e.body && e.body.code || ""))) throw e;
       return sb.rpc("rpc_student_mistakes", { p_token: TOKEN });
     }).then(function (m) {
       MQ = { items: (m && m.items) || [], i: 0, ok: 0, bad: 0, tname: tname || "" };
