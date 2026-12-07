@@ -125,7 +125,8 @@
         if (k.phase === "kecdi") {
           soz = "Gecikmiş yoxlama · " + (k.result === "kecdi_4" ? "3/4" : "3/3") + ", köməksiz"; tag = "keçdi"; cls = "ok";
         } else if (k.phase === "gozle") {
-          soz = k.result === "sual_yox" ? "Yeni yoxlama sualı yoxdur — hökm verilmir"
+          soz = k.result === "sual_yox" ? (k.gec_yeni ? "Yeni yoxlama sualı gəldi — yoxlama hazırdır"
+                                                   : "Yeni yoxlama sualı yoxdur — hökm verilmir")
               : k.result === "mesq_ok" ? "Məşqdə uğurlu" + (ilk ? " · ilkin yoxlama " + ilk : "")
               : "İlkin yoxlama " + ilk + " · hökm deyil";
           tag = "gözləyir";

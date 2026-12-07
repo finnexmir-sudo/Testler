@@ -9,7 +9,8 @@
 --  2. Ehtiyat (C/C2) bitende bacariq «yeni yoxlama suali yoxdur - hokm verilmir» qalir (944) - amma indiye qeder
 --     oradan cixis yolu yox idi (tarix silinirdi).  Indi bank yeni gorulmemis sual elave edende (>= 3) yoxlama
 --     ozu yeniden acilir: novbeti addim «gecikmis yoxlama».  Sual hele yoxdursa hec ne deyismir, gecikmis yoxlama
---     neticesinde hemin bacariq ucun «sual yoxdur» setri tekrar yazilmir.  Ugur saxta sayilmir, kohne cavablar silinmir.
+--     neticesinde hemin bacariq ucun «sual yoxdur» setri tekrar yazilmir.  Bacariq setrinde «gec_yeni» - valideyn
+--     karti «Yeni yoxlama sualı gəldi» yazir (novbeti addim ile uygun).  Ugur saxta sayilmir, kohne cavablar silinmir.
 
 --  1. gecikme: bu gunun 00:00-i (Baki) + N gun, indiden olculur
 create or replace function app.ferdi_gecikme()
@@ -51,6 +52,9 @@ begin
            'phase', p.phase, 'due', p.due_at, 'result', p.result, 'detail', p.detail, 'onsert', coalesce(p.onsert, false),
            'ilk', case when p.ilk_n is null then null else jsonb_build_object('ok', p.ilk_ok, 'n', p.ilk_n) end,
            'gec_round', coalesce(p.gec_round, 0),
+           --  948 (2): «sual yoxdur» qalan bacariq ucun yeni yoxlama suali geldi (valideyn setri bunu yazir)
+           'gec_yeni', case when p.phase = 'gozle' and p.due_at is null and p.result = 'sual_yox'
+                            then app.ferdi_gec_yeni(p_student, v_ders, k.bac, p.gec_round) end,
            'onsert_qalan', case when k.rol = 'esas' and coalesce(p.onsert, false)
                                 then to_jsonb(app.ferdi_onsert_qalan(p_student, v_ders, k.bac)) end,
            'last5', case when p.phase = 'mesq' or p.mesq_from is not null

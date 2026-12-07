@@ -371,6 +371,7 @@ begin
   v_err := null;
   begin perform public.rpc_ferdi_start(tok, 'gec'); exception when others then v_err := sqlerrm; end;
   ok45 := v_err = 'Yoxlama vaxtı hələ çatmayıb.'
+    and (select x->>'gec_yeni' = 'false' from jsonb_array_elements(public.rpc_ferdi_state(tok)->'skills') x where x->>'bac' = 'smk-s3')
     and not (public.rpc_ferdi_state(tok)->>'gec_hazir')::boolean
     and public.rpc_ferdi_state(tok)->'next'->>'kind' is distinct from 'gec';
   insert into public.questions (owner_type, subject_id, level_id, topic_id, tags, kind, body, explanation, difficulty, status, ext_key)
@@ -383,7 +384,9 @@ begin
    where q.ext_key like 'smkfer-C2-smk-s3-9_';
   ok45 := ok45 and (public.rpc_ferdi_state(tok)->>'gec_hazir')::boolean
     and public.rpc_ferdi_state(tok)->'next' = '{"kind": "gec"}'
-    and public.rpc_parent_ferdi(public.rpc_parent_login('VFERTST2')->>'token')->'next' = '{"kind": "gec"}';
+    and public.rpc_parent_ferdi(public.rpc_parent_login('VFERTST2')->>'token')->'next' = '{"kind": "gec"}'
+    and (select (x->>'gec_yeni')::boolean from jsonb_array_elements(public.rpc_parent_ferdi(public.rpc_parent_login('VFERTST2')->>'token')->'skills') x
+          where x->>'bac' = 'smk-s3');
   r := public.rpc_ferdi_start(tok, 'gec'); sid := (r->>'id')::uuid;
   insert into pg_temp.netice values (45, '948: «sual yoxdur» qalan s3 - material yoxsa acilmir/tekrar yazilmir, yeni C2 gelende novbeti = gecikmis (valideyn de)',
     ok45 and (select bool_and(x = 'smk-s3') and cardinality(qbac) = 3 from public.ferdi_session, unnest(qbac) x where id = sid group by qbac)
