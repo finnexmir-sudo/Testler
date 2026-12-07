@@ -11,6 +11,7 @@
 --   6 · ehtiyat: pilot hesabda generate_pick / daily_pool / practice_pool / mesq_pool C/C2/P secmir, basqa hesabda secir
 --   7 · valideyn karti: eyni veziyyet, oturum ve sual getmir;  8 · jurnal: her cavab bir setir;  9 · huquq
 --  11 · 947: sablon yeni reqemle bir aile, P yoxlama/mesq hovuzu ayri, sual_yox bayragi yeni materialla acilir
+--  13 · 949: ehtiyat tukenmesi -> yeni material sinagi yalniz test sagirdi ucun (tarixce deyismir)
 --  12 · 948: gecikmis yoxlama gunun 00:00-da (Baki); «yeni yoxlama suali yoxdur» bacarigi yeni materialla yeniden acilir
 --  10 · cetin yol (946): on sertden sonra yoxlamani baslatmis esas bacarigin mesqine qayidis, bos on sert yoxlamasi xetasiz, valideyn next = sagird next
 -- =====================================================================
@@ -629,6 +630,39 @@ begin
     eyni and ok3);
 end $$;
 
+-- ---------------------------------------------------------------- 12. 949: ehtiyat tukenmesi -> yeni material sinagi (yalniz test sagirdi)
+do $$
+declare st uuid := 'dddd0000-0000-0000-0000-000000009442'; tok text := public.rpc_student_login('FERTST04')->>'token';
+        ptok text := public.rpc_parent_login('VFERTST4')->>'token'; r jsonb; sid uuid; n0 bigint; ng int; na int;
+        gz text[]; ok1 boolean; ok2 boolean; err text;
+begin
+  update public.ferdi_session set finished_at = now() where student_id = st and finished_at is null;
+  insert into public.ferdi_progress (student_id, ders, bac, phase, result, due_at, gec_round)
+  values (st, 'smk-fer-ders', 'smk-s3', 'gozle', 'mesq_ok', now() - interval '1 second', 0)
+  on conflict (student_id, ders, bac) do update set phase = 'gozle', result = 'mesq_ok', due_at = now() - interval '1 second', gec_round = 0;
+  update public.ferdi_progress set phase = 'mesq', due_at = null where student_id = st and bac <> 'smk-s3' and phase = 'gozle';
+  n0 := (select count(*) from public.answer_log where student_id = st);
+  ng := app.ferdi_test_gizle(st, 'smk-s3');
+  select array_agg(e) into gz from jsonb_array_elements_text(app.ferdi_cfg()->'test_gizli'->st::text) e;
+  r := public.rpc_ferdi_start(tok, 'gec');
+  ok1 := ng >= 3 and r->>'done' = 'true' and r->'result'->'sual_yox' = '["smk-s3"]'
+    and (select result = 'sual_yox' and due_at is null from public.ferdi_progress where student_id = st and bac = 'smk-s3')
+    and public.rpc_ferdi_state(tok)->'next'->>'kind' is distinct from 'gec'
+    and (select x->>'gec_yeni' = 'false' from jsonb_array_elements(public.rpc_parent_ferdi(ptok)->'skills') x where x->>'bac' = 'smk-s3');
+  na := app.ferdi_test_ac(st);
+  ok2 := na = ng and app.ferdi_cfg()->'test_gizli'->st::text is null
+    and public.rpc_ferdi_state(tok)->'next' = '{"kind": "gec"}' and public.rpc_parent_ferdi(ptok)->'next' = '{"kind": "gec"}'
+    and (select (x->>'gec_yeni')::boolean from jsonb_array_elements(public.rpc_parent_ferdi(ptok)->'skills') x where x->>'bac' = 'smk-s3');
+  r := public.rpc_ferdi_start(tok, 'gec'); sid := (r->>'id')::uuid;
+  begin perform app.ferdi_test_gizle('dddd0000-0000-0000-0000-000000009441', 'smk-s3'); exception when others then err := sqlerrm; end;
+  insert into pg_temp.netice values (47, '949: test sagirdi - gizle -> «sual yoxdur», ac -> yoxlama yeniden (sagird + valideyn), suallar gizledilenlerden; jurnal deyismir; pilotsuz sagirde qadagan',
+    ok1 and ok2
+    and (select cardinality(qids) = 3 and qids <@ gz::uuid[] and qbac <@ array['smk-s3'] from public.ferdi_session where id = sid)
+    and (select count(*) from public.answer_log where student_id = st) = n0
+    and err = 'Bu sagird test siyahisinda deyil.');
+  update public.ferdi_session set finished_at = now() where id = sid;
+end $$;
+
 -- ---------------------------------------------------------------- 9. huquq
 do $$
 declare a boolean; b boolean; c boolean;
@@ -637,13 +671,15 @@ begin
   begin perform 1 from public.ferdi_session limit 1; a := false; exception when others then a := true; end;
   begin perform 1 from public.ferdi_hint limit 1; b := false; exception when others then b := true; end;
   begin perform app.ferdi_test_vaxt('dddd0000-0000-0000-0000-000000000944'); c := false; exception when others then c := true; end;
+  begin perform app.ferdi_test_gizle('dddd0000-0000-0000-0000-000000000944', 'smk-s3'); c := false; exception when others then c := c and true; end;
+  begin perform app.ferdi_test_ac('dddd0000-0000-0000-0000-000000000944'); c := false; exception when others then c := c and true; end;
   reset role;
   insert into pg_temp.netice values (32, 'huquq: anon ferdi cedvellerini oxuya, test vaxtini deyise bilmir', a and b and c);
 end $$;
 
 select n, case when ok then 'OK  ' else 'XETA' end as hal, ad from pg_temp.netice order by n;
 do $$ begin
-  if exists (select 1 from pg_temp.netice where not ok) or (select count(*) from pg_temp.netice) <> 46 then
+  if exists (select 1 from pg_temp.netice where not ok) or (select count(*) from pg_temp.netice) <> 47 then
     raise exception 'smoke_ferdi_kesr: XETA var';
   end if;
 end $$;

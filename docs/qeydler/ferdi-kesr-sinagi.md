@@ -76,7 +76,7 @@ Canlı Sınaq B. vəziyyəti (944-ün səhv yolu: S2 ön şərti yoxlanıb, S3-�
 
 ## Yoxlama
 
-- `db/test/smoke_ferdi_kesr.sql` — 46 bənd (45–46: 948; 42–44: 947) (uydurma suallar); 34–41 — 946 (çətin yol, qayıdış, boş ön şərt, valideyn
+- `db/test/smoke_ferdi_kesr.sql` — 47 bənd (47: 949; 45–46: 948; 42–44: 947) (uydurma suallar); 34–41 — 946 (çətin yol, qayıdış, boş ön şərt, valideyn
   `next`, sual qurtarması, `eyni:` ailəsi). 946-sız 34–37 XETA verir.
 - `test/e2e_ferdi_kesr.py` — tam yol, 390 / 1280 şəkillər (`SHOT_DIR`); L — GPT-nin çətin yolu (hamısı «Bilmirəm» →
   ön şərt → ƏKOB, Bərabər kəsr → «Məşqə başla — Ortaq məxrəc» → Toplama), timeout ekranı; M — məşq sualı qurtarması.
@@ -94,6 +94,12 @@ Sonra (04.12): `946` — tək fayl, bank mətni yoxdur; təkrar işlətmək zər
 Sonra (04.12): bank `1614` → `1615` (bank sessiyası) → `947` (ailə qaydası). 947 bank faylından asılı deyil, amma P və S1
 məşqi materialsız bitmir.
 Sonra (07.12): `948` (gecikmiş yoxlamanın vaxtı + «sual yoxdur»dan çıxış) — tək fayl, sonra sayt (tarix Bakı vaxtı ilə).
+Sonra (07.12): `949` — ehtiyat tükənməsi → yeni material sınağı, **yalnız test siyahısındakı** süni şagird üçün:
+`app.ferdi_test_gizle(<id>, '<bacarıq>')` bacarığın hələ görülməmiş C/C2 suallarını o şagird üçün «görülmüş sayılır»
+siyahısına yazır (`app_state['ferdi'].test_gizli`), `app.ferdi_test_ac(<id>)` siyahını silir («yeni material»).
+Cavab jurnalı, oturumlar, `ferdi_progress`, bank dəyişmir; siyahı boşdursa heç kim üçün heç nə dəyişmir.
+Sınaq yolu: bacarıq `gozle` → gizlə + `ferdi_test_vaxt` → «Yoxla» = «Yeni yoxlama sualı yoxdur» → aç → növbəti addım
+«gecikmiş yoxlama», valideyn «Yeni yoxlama sualı gəldi» → «Yoxla» gizlədilmiş suallardan.
 Tekrar işlətmək zərərsizdir. SQL Editor yalnız son sorğunun nəticəsini göstərir — 945-in sonu 2 sətir verir:
 süni şagird, giriş kodu, valideyn kodu, `pilotda`, `hazir` (944 funksiyaları + anon hüququ + 1613 + ehtiyat qorunması).
 
