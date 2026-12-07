@@ -290,7 +290,7 @@ with sync_playwright() as pw:
     ok("Məşqdə uğurlu" in pg.inner_text("#frFb"), "5 cavabdan sonra «Məşqdə uğurlu»")
     l5 = pg.inner_text("#frL5")
     # 1 sehv (2 ipucu ile) + 4 duz: qayda (>=4 duz, >=3 komeksiz) 5-ci cavabda odenir
-    ok(re.search(r"Son 5 cavab: 4 düz, 4-si köməksiz", l5) is not None, "«Son 5 cavab: 4 düz, 4-si köməksiz»", l5)
+    ok(re.search(r"Son 5 cavab: 4 düz, 4-ü köməksiz", l5) is not None, "«Son 5 cavab: 4 düz, 4-ü köməksiz»", l5)
     mesq_next(pg)
     t = pg.inner_text("#main")
     ok("Ön şərt · məşqdə uğurlu" in t and pg.inner_text("#btnFrGo").strip() == "Məşqə başla — Çıxma", "E5: uğurlu + növbəti «Məşqə başla — Çıxma»",

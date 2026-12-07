@@ -2056,7 +2056,16 @@
     l5 = l5 || {};
     var n = Number(l5.n) || 0, ok = Number(l5.ok) || 0, km = Number(l5.komeksiz) || 0;
     if (!n) return "";
-    return "Son " + n + " cavab: " + ok + " düz" + (ok ? ", " + km + "-" + (km === 1 ? "i" : "si") + " köməksiz" : "");
+    return "Son " + n + " cavab: " + ok + " düz" +
+      (ok ? ", " + (km ? km + "-" + frSayS(km) + " köməksiz" : "hamısı köməklə") : "");
+  }
+  //  say sekilcisi (muellim sayS ile eyni): 1-i, 2-si, 3-ü, 4-ü, 5-i, 6-sı, 7-si, 8-i, 9-u, 10-u
+  function frSayS(n) {
+    var s = { 1: "i", 2: "si", 3: "ü", 4: "ü", 5: "i", 6: "sı", 7: "si", 8: "i", 9: "u", 0: "u" };
+    if (n === 20 || n === 50) return "si";
+    if (n === 40 || n === 60 || n === 90) return "ı";
+    if (n === 70 || n === 80) return "i";
+    return s[n % 10];
   }
   function frDots(l5) {
     var d = (l5 && l5.dots) || [];
