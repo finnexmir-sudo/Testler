@@ -100,6 +100,10 @@ siyahısına yazır (`app_state['ferdi'].test_gizli`), `app.ferdi_test_ac(<id>)`
 Cavab jurnalı, oturumlar, `ferdi_progress`, bank dəyişmir; siyahı boşdursa heç kim üçün heç nə dəyişmir.
 Sınaq yolu: bacarıq `gozle` → gizlə + `ferdi_test_vaxt` → «Yoxla» = «Yeni yoxlama sualı yoxdur» → aç → növbəti addım
 «gecikmiş yoxlama», valideyn «Yeni yoxlama sualı gəldi» → «Yoxla» gizlədilmiş suallardan.
+Sonra (07.12): `950` — sürət: canlıda ehtiyat boş olanda ilk «Yoxla» timeout verdi. `ferdi_sec` görülən sualları hər
+namizəd üçün yenidən hesablayırdı, 949-un test hissəsi bütün sual cədvəlini mətnlə oxuyurdu. İndi bir dəfə + PK ilə:
+yerli canlı nüsxədə 84–988 ms → 1–5 ms, nəticə eyni. **949-u 950-dən sonra təkrar işlətməyin** (`ferdi_gorulen`-i yavaş
+halına qaytarır); təkrar lazımdırsa 950-ni də yenidən işlədin.
 Tekrar işlətmək zərərsizdir. SQL Editor yalnız son sorğunun nəticəsini göstərir — 945-in sonu 2 sətir verir:
 süni şagird, giriş kodu, valideyn kodu, `pilotda`, `hazir` (944 funksiyaları + anon hüququ + 1613 + ehtiyat qorunması).
 
