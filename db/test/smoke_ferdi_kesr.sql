@@ -11,6 +11,7 @@
 --   6 · ehtiyat: pilot hesabda generate_pick / daily_pool / practice_pool / mesq_pool C/C2/P secmir, basqa hesabda secir
 --   7 · valideyn karti: eyni veziyyet, oturum ve sual getmir;  8 · jurnal: her cavab bir setir;  9 · huquq
 --  11 · 947: sablon yeni reqemle bir aile, P yoxlama/mesq hovuzu ayri, sual_yox bayragi yeni materialla acilir
+--  12 · 948: gecikmis yoxlama gunun 00:00-da (Baki); «yeni yoxlama suali yoxdur» bacarigi yeni materialla yeniden acilir
 --  10 · cetin yol (946): on sertden sonra yoxlamani baslatmis esas bacarigin mesqine qayidis, bos on sert yoxlamasi xetasiz, valideyn next = sagird next
 -- =====================================================================
 \set ON_ERROR_STOP on
@@ -101,6 +102,9 @@ select q.id, o.ord, case when q.params is null then o.b else o.tb end, o.ok
   from public.questions q,
        (values (1, 'duz', '{a}', true), (2, 'sehv-1', '{a+1}', false), (3, 'sehv-2', '{a+2}', false)) o(ord, b, tb, ok)
  where q.ext_key like 'smkfer-%';
+--  948: gecikmis yoxlama bu gunun 00:00-i (Baki) + 2 gun
+create or replace function pg_temp.gun2() returns timestamptz language sql as $$
+  select (date_trunc('day', now() at time zone 'Asia/Baku') + interval '2 days') at time zone 'Asia/Baku' $$;
 create or replace function pg_temp.duz(p_q uuid) returns uuid language sql as $$
   select o.id from public.question_options o where o.question_id = p_q and o.is_correct limit 1 $$;
 create or replace function pg_temp.sehv(p_q uuid) returns uuid language sql as $$
@@ -169,8 +173,8 @@ begin
     and (select (x->>'ok')::int = 2 from jsonb_array_elements(r->'result'->'skills') x where x->>'bac' = 'smk-s2')
     and (select (x->>'ok')::int = 0 from jsonb_array_elements(r->'result'->'skills') x where x->>'bac' = 'smk-s3')
     and jsonb_array_length(r->'result'->'baxis') = 9);
-  insert into pg_temp.netice values (6, 'ilkin -> veziyyet: s1 gozle (+2 gun), s2 mesq, s3 mesq + on sert',
-    (select phase = 'gozle' and due_at between now() + interval '2 days' - interval '1 minute' and now() + interval '2 days' + interval '1 minute'
+  insert into pg_temp.netice values (6, 'ilkin -> veziyyet: s1 gozle (+2 gun, 00:00 Baki), s2 mesq, s3 mesq + on sert',
+    (select phase = 'gozle' and due_at = pg_temp.gun2()
        from public.ferdi_progress where student_id = 'dddd0000-0000-0000-0000-000000000944' and bac = 'smk-s1')
     and (select phase = 'mesq' and not onsert from public.ferdi_progress where student_id = 'dddd0000-0000-0000-0000-000000000944' and bac = 'smk-s2')
     and (select phase = 'mesq' and onsert from public.ferdi_progress where student_id = 'dddd0000-0000-0000-0000-000000000944' and bac = 'smk-s3'));
@@ -245,8 +249,8 @@ begin
   --  8-ci: son 5 (4..8) = komekli duz, duz, sehv, duz, duz -> 4 duz, 3 komeksiz, 5 ferqli (sablon yeni deyerle) -> ugur
   insert into pg_temp.netice values (14, 'dayanma: komekli duzler ugur saymir (5-de, 7-de yox), 8-de ugur',
     not early and ugur_at = 8);
-  insert into pg_temp.netice values (15, 'mesq ugur -> s2 gozle (+2 gun), oturum bitdi',
-    (select phase = 'gozle' and result = 'mesq_ok' and due_at > now() + interval '47 hours'
+  insert into pg_temp.netice values (15, 'mesq ugur -> s2 gozle (+2 gun, 00:00 Baki), oturum bitdi',
+    (select phase = 'gozle' and result = 'mesq_ok' and due_at = pg_temp.gun2()
        from public.ferdi_progress where student_id = 'dddd0000-0000-0000-0000-000000000944' and bac = 'smk-s2')
     and (select finished_at is not null from public.ferdi_session where id = sid));
 end $$;
@@ -294,7 +298,7 @@ end $$;
 --  t2: hokmler yeniden / cetin / aydin_deyil + ikinci tur C2-den + sual yox
 do $$
 declare tok text := current_setting('f.t2'); r jsonb; sid uuid; q uuid; b text; c jsonb := '{}'; i int; k int;
-        h1 jsonb; pools2 text[]; v_err text;
+        h1 jsonb; pools2 text[]; v_err text; ok45 boolean;
 begin
   --  ilkin: hamisi duz (3 bacariq gozle)
   r := public.rpc_ferdi_start(tok, 'ilk'); sid := (r->>'id')::uuid;
@@ -360,6 +364,34 @@ begin
   --  yarimciq yoxlama varken basqa oturum acilmir
   begin perform public.rpc_ferdi_start(tok, 'mesq', 'smk-s2'); exception when others then v_err := sqlerrm; end;
   insert into pg_temp.netice values (24, 'yarimciq yoxlama varken mesq acilmir', v_err is not null);
+  --  948 (2): s3 «sual yoxdur» - material gelmeyibse acilmir ve tekrar setir yox; bank sual elave edende ozu acilir
+  update public.ferdi_session set finished_at = now() where student_id = 'dddd0000-0000-0000-0000-000000009440' and finished_at is null;
+  update public.ferdi_progress set due_at = now() + interval '1 day'
+   where student_id = 'dddd0000-0000-0000-0000-000000009440' and phase = 'gozle' and due_at is not null;
+  v_err := null;
+  begin perform public.rpc_ferdi_start(tok, 'gec'); exception when others then v_err := sqlerrm; end;
+  ok45 := v_err = 'Yoxlama vaxtı hələ çatmayıb.'
+    and not (public.rpc_ferdi_state(tok)->>'gec_hazir')::boolean
+    and public.rpc_ferdi_state(tok)->'next'->>'kind' is distinct from 'gec';
+  insert into public.questions (owner_type, subject_id, level_id, topic_id, tags, kind, body, explanation, difficulty, status, ext_key)
+  select 'platform', s.id, l.id, 'eeee0000-0000-0000-0000-000000000944',
+         array['ders:smk-fer-ders', 'bac:smk-s3', 'hovuz:smk-fer-ders:C2'], 'single',
+         'ferdi yeni C2 smk-s3 ' || n || ' ' || md5('yeni' || n) || ' ' || md5(n || 'yeni'), 'izah C2', 1::smallint, 'published', 'smkfer-C2-smk-s3-' || (90 + n)
+    from public.subjects s, public.levels l, generate_series(1, 3) n where s.slug = 'riyaziyyat' and l.code = '5';
+  insert into public.question_options (question_id, ord, body, is_correct)
+  select q.id, o.ord, o.b, o.ok from public.questions q, (values (1, 'duz', true), (2, 'sehv-1', false), (3, 'sehv-2', false)) o(ord, b, ok)
+   where q.ext_key like 'smkfer-C2-smk-s3-9_';
+  ok45 := ok45 and (public.rpc_ferdi_state(tok)->>'gec_hazir')::boolean
+    and public.rpc_ferdi_state(tok)->'next' = '{"kind": "gec"}'
+    and public.rpc_parent_ferdi(public.rpc_parent_login('VFERTST2')->>'token')->'next' = '{"kind": "gec"}';
+  r := public.rpc_ferdi_start(tok, 'gec'); sid := (r->>'id')::uuid;
+  insert into pg_temp.netice values (45, '948: «sual yoxdur» qalan s3 - material yoxsa acilmir/tekrar yazilmir, yeni C2 gelende novbeti = gecikmis (valideyn de)',
+    ok45 and (select bool_and(x = 'smk-s3') and cardinality(qbac) = 3 from public.ferdi_session, unnest(qbac) x where id = sid group by qbac)
+    and (select bool_and(pg_temp.ext(x) like 'smkfer-C2-smk-s3-9_') from unnest((select qids from public.ferdi_session where id = sid)) x));
+  update public.ferdi_session set finished_at = now() where id = sid;
+  insert into pg_temp.netice values (46, '948: gecikme - acilma vaxti gunun 00:00-i (Baki), saat deyil',
+    now() + app.ferdi_gecikme() = pg_temp.gun2()
+    and extract(hour from (now() + app.ferdi_gecikme()) at time zone 'Asia/Baku') = 0);
 end $$;
 
 -- ---------------------------------------------------------------- 6. ehtiyatin qorunmasi
@@ -608,7 +640,7 @@ end $$;
 
 select n, case when ok then 'OK  ' else 'XETA' end as hal, ad from pg_temp.netice order by n;
 do $$ begin
-  if exists (select 1 from pg_temp.netice where not ok) or (select count(*) from pg_temp.netice) <> 44 then
+  if exists (select 1 from pg_temp.netice where not ok) or (select count(*) from pg_temp.netice) <> 46 then
     raise exception 'smoke_ferdi_kesr: XETA var';
   end if;
 end $$;

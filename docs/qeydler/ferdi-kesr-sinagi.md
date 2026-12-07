@@ -35,6 +35,13 @@ günlük saxlamanın sübutu deyil, canlı ümumi qayda dəyişmir. Layihə: `or
   Bu bayraq hovuzda ≥ 4 ailə olanda keçilmir və məşq başlayanda silinir — köhnə hesab yeni materialla özü davam edir.
 - **4-cü sual**: əvvəl C-nin artığı, sonra C2 (ikinci turda əksinə). Görülməmiş yoxdursa — «Nəticə aydın deyil · 2/3».
   Bacarıq üçün 3 görülməmiş sual yoxdursa — «Yeni yoxlama sualı yoxdur», hökm verilmir, tarix silinir.
+  948 (Sahib 07.12): bank sonradan ≥ 3 görülməmiş C/C2 sualı əlavə edəndə yoxlama özü yenidən açılır (növbəti addım
+  «gecikmiş yoxlama»); sual hələ yoxdursa heç nə dəyişmir və nəticədə «sual yoxdur» sətri təkrar yazılmır.
+  Ehtiyat hesabı: bir yoxlama 3 və ya 4 ailə sərf edir — 2 yoxlama üçün C + C2 ≥ 7, 3 yoxlama üçün ≥ 11 ailə.
+- **Gecikmiş yoxlamanın vaxtı** (948, Sahib 07.12): göstərilən günün 00:00-ı (Asia/Baku) = uğur günü + `gecikme_gun`.
+  Əvvəl uğur anından saatı ilə N gün sonra açılırdı, ekran isə yalnız tarixi göstərirdi. Gecə uğur qazananda ara ~N-1 gün
+  ola bilər (qəbul edilib). Ekranda tarix Bakı vaxtı ilə yazılır (`frDate` / `frDateV`) — başqa zonalı brauzerdə bir gün
+  geri düşmür.
 - **Ön şərt yoxlaması**: S1 → P1 + P2; S2/S3 → P2 + S1 (S1 ilkin 3/3 və ya keçibsə yalnız P2). S1 ön şərt kimi B hovuzunun
   görülməmiş suallarından yoxlanır (C ehtiyatdır). P məşqi yalnız şablon P suallarından — yoxlama P sualları ehtiyatdır.
 - **Olimpiada tipli B sualları** (bacarıq nişanı yoxdur) məşqə düşmür; «Çətin tapşırıq (istəyə bağlı)» keçidi pilotda yoxdur.
@@ -69,7 +76,7 @@ Canlı Sınaq B. vəziyyəti (944-ün səhv yolu: S2 ön şərti yoxlanıb, S3-�
 
 ## Yoxlama
 
-- `db/test/smoke_ferdi_kesr.sql` — 44 bənd (42–44: 947) (uydurma suallar); 34–41 — 946 (çətin yol, qayıdış, boş ön şərt, valideyn
+- `db/test/smoke_ferdi_kesr.sql` — 46 bənd (45–46: 948; 42–44: 947) (uydurma suallar); 34–41 — 946 (çətin yol, qayıdış, boş ön şərt, valideyn
   `next`, sual qurtarması, `eyni:` ailəsi). 946-sız 34–37 XETA verir.
 - `test/e2e_ferdi_kesr.py` — tam yol, 390 / 1280 şəkillər (`SHOT_DIR`); L — GPT-nin çətin yolu (hamısı «Bilmirəm» →
   ön şərt → ƏKOB, Bərabər kəsr → «Məşqə başla — Ortaq məxrəc» → Toplama), timeout ekranı; M — məşq sualı qurtarması.
@@ -86,6 +93,7 @@ Bir fayl kimi (sessiya yığır, repoya girmir — bank mətni var): `944` → `
 Sonra (04.12): `946` — tək fayl, bank mətni yoxdur; təkrar işlətmək zərərsizdir.
 Sonra (04.12): bank `1614` → `1615` (bank sessiyası) → `947` (ailə qaydası). 947 bank faylından asılı deyil, amma P və S1
 məşqi materialsız bitmir.
+Sonra (07.12): `948` (gecikmiş yoxlamanın vaxtı + «sual yoxdur»dan çıxış) — tək fayl, sonra sayt (tarix Bakı vaxtı ilə).
 Tekrar işlətmək zərərsizdir. SQL Editor yalnız son sorğunun nəticəsini göstərir — 945-in sonu 2 sətir verir:
 süni şagird, giriş kodu, valideyn kodu, `pilotda`, `hazir` (944 funksiyaları + anon hüququ + 1613 + ehtiyat qorunması).
 

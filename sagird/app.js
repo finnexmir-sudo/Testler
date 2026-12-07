@@ -2043,7 +2043,10 @@
     var d = new Date(iso);
     if (isNaN(d)) return "";
     var ay = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avqust","sentyabr","oktyabr","noyabr","dekabr"];
-    return d.getDate() + " " + ay[d.getMonth()];
+    //  948: tarix Baki vaxti ile (UTC+4, yay vaxti yoxdur) - yoxlama gunun 00:00-da acilir, basqa zonali
+    //  brauzerde (meselen UTC) bir gun evvel gorunurdu
+    d = new Date(d.getTime() + 4 * 3600 * 1000);
+    return d.getUTCDate() + " " + ay[d.getUTCMonth()];
   }
   function frSk(bac) {
     return ((FR && FR.skills) || []).filter(function (k) { return k.bac === bac; })[0] || { bac: bac, ad: "" };
