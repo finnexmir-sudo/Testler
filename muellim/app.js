@@ -1870,7 +1870,9 @@
         if (pend.length) {
           h += '<div class="card pad0 menu">' + pend.map(function (x) {
             var n = Number(x.n) || 1;
-            var basl = pendTitles((rr[3] || {}).items, n, x.student_id);
+            //  951 (UX-07): adlar serverin EYNI siyahisindan (say = siyahi); kohne bazada evvelki yol
+            var basl = Array.isArray(x.items) ? x.items.map(function (i) { return "«" + i.title + "»"; })
+                                              : pendTitles((rr[3] || {}).items, n, x.student_id);
             return row(x.name, x.student_id,
               n + " test gözləyir" + (basl.length ? " · " + basl.join(", ") : ""),
               testMsgText(x.name, n, basl, url));
@@ -6729,9 +6731,12 @@
       var mine = (d.pending || []).filter(function (x) { return x.student_id === sid; })[0];
       var url = (window.CFG && window.CFG.STUDENT_URL) || "";
       var rows = [], msgs = [];
-      function add(ad, alt, text) {
+      function add(ad, alt, text, href) {
         msgs.push(text);
-        rows.push('<div class="stpr"><div class="g"><b>' + esc(ad) + "</b><i>" + esc(alt) + "</i></div>" +
+        //  951: testin adi tapsirigin neticelerine aparir (#/ar)
+        rows.push('<div class="stpr">' +
+          (href ? '<a class="g stpa" href="' + esc(href) + '">' : '<div class="g">') +
+          "<b>" + esc(ad) + "</b><i>" + esc(alt) + "</i>" + (href ? "</a>" : "</div>") +
           '<button type="button" class="btn sm ghost" data-sp="' + (msgs.length - 1) + '">Mesajı kopyala</button></div>');
       }
       hwOpen.forEach(function (x) {
@@ -6740,14 +6745,25 @@
           "«" + String(x.body || "").replace(/\s+/g, " ").trim().slice(0, 70) + "»" +
           (x.due ? " · son tarix " + hwDay(x.due) : ""), hwMsgText(sname, x, url));
       });
-      if (mine) {
+      /*  UX-07 (GPT 08.12): evvel «2 test gözləyir / hələ işləməyib» - ad, son tarix, kecid yox idi
+          (adlar ayri sorgudan tutusdurulurdu, say ferqli olanda atilirdi).  951: server her gozleyen
+          testi ayrica verir (pending[].items) - her biri oz setri: ad, son tarix, tapsiriga kecid.
+          Say da hemin siyahidan.  Kohne baza (items yoxdur) - evvelki tek setir.  */
+      var mItems = mine && Array.isArray(mine.items) ? mine.items : null;
+      if (mItems) {
+        mItems.forEach(function (x) {
+          add("«" + String(x.title || "Test") + "»",
+            (x.closes_at ? "son tarix " + dateAz(x.closes_at) : "son tarix yoxdur") + " · hələ işləməyib",
+            testMsgText(sname, 1, ["«" + String(x.title || "") + "»"], url), "#/ar/" + x.id);
+        });
+      } else if (mine) {
         var n = Number(mine.n) || 1;
         var basl = pendTitles((rr[1] || {}).items, n, sid);
         add(n + " test gözləyir", basl.length ? basl.join(", ") : "hələ işləməyib", testMsgText(sname, n, basl, url));
       }
       //  23.10: basliq kartin ozundedir (Xulase «Gözləyən tapşırıqlar»); bos hal da yazilir
       //  26.10: setirde say - yazili (1) + gozleyen testler (N); #/ht ile eyni menbe
-      var pN = hwOpen.length + (mine ? Number(mine.n) || 1 : 0);
+      var pN = hwOpen.length + (mItems ? mItems.length : (mine ? Number(mine.n) || 1 : 0));
       if ($("stuPendN")) $("stuPendN").textContent = pN ? "· " + pN : "· yoxdur";
       if (!rows.length) {
         box.innerHTML = '<p class="gkok" id="stuPendOk">' + ic("check") + "Gözləyən tapşırıq yoxdur.</p>";
@@ -10622,6 +10638,8 @@
     if (f.topics.length) r.topics = f.topics;
     if (f.difficulty.length) r.difficulty = f.difficulty;
     if (f.mode === "harder" || f.mode === "easier") r.level_mode = f.mode;
+    //  952: «Dəqiq say» - her seviyyeden tam bu qeder; say bolgunun cemidir
+    if (f.mode === "exact") { var sp = genSplit(f); r.split = sp; r.count = sp.easy + sp.mid + sp.hard; }
     if (f.cls) r["class"] = f.cls;
     return r;
   }
@@ -10838,6 +10856,7 @@
       });
     }
     if ($("gModeHint")) $("gModeHint").textContent = genModeHint(f);
+    genCntLock(f);
     var h = $("gLevHint");
     if (h) h.textContent = genLevHint(f);
     var tb = $("gTopBox");
@@ -10885,7 +10904,46 @@
   function genModeHint(f) {
     return f.mode === "harder" ? "Əvvəl çətin suallar; çatmasa orta, sonra asan."
          : f.mode === "easier" ? "Əvvəl asan suallar; çatmasa orta, sonra çətin."
+         : f.mode === "exact" ? "Hər səviyyədən tam bu qədər sual. Çatmasa, nisbət özü dəyişmir — nəyin çatmadığı yazılır."
          : "Asan, orta və çətin suallar qarışıq.";
+  }
+  /*  952 (GPT 08.12 4-cu bend): DEQIQ BOLGU - asan / orta / cetin ayrica say.  Cetin = difficulty 3
+      (bankdaki «cetin-namized» nisani sayilmir).  Ilk acilista indiki saydan 40 / 40 / 20 %.  */
+  function genSplit(f) {
+    if (!f.split) {
+      var c = f.count || 10, h = Math.round(c * 0.2), m = Math.round(c * 0.4);
+      f.split = { easy: Math.max(c - h - m, 0), mid: m, hard: h };
+    }
+    return f.split;
+  }
+  function genSplitSum(f) { var sp = genSplit(f); return sp.easy + sp.mid + sp.hard; }
+  function genSplitText(f) {
+    var sp = genSplit(f);
+    return sp.easy + " asan + " + sp.mid + " orta + " + sp.hard + " çətin = " + genSplitSum(f) + " sual";
+  }
+  function genSplitHtml(f) {
+    var sp = genSplit(f);
+    function fld(k, ad) {
+      return '<div><label for="gs_' + k + '">' + ad + '</label><input id="gs_' + k + '" data-k="' + k +
+        '" type="number" min="0" max="100" inputmode="numeric" value="' + sp[k] + '"></div>';
+    }
+    return '<div class="gsplit" id="gSplit"' + (f.mode === "exact" ? "" : " hidden") + ">" +
+      '<div class="gsplr">' + fld("easy", "Asan") + fld("mid", "Orta") + fld("hard", "Çətin") + "</div>" +
+      '<p class="gssum" id="gSplitSum">Cəmi: <b>' + genSplitSum(f) + "</b> sual</p></div>";
+  }
+  //  «Sual sayı» setri: deqiq bolgude say bolgunun cemidir - duymeler sonur, ziddiyyet olmur
+  function genCntLock(f) {
+    var ex = f.mode === "exact";
+    Array.prototype.forEach.call(document.querySelectorAll("#gCntS [data-c]"), function (x) {
+      x.disabled = ex;
+      x.classList.toggle("on", Number(x.getAttribute("data-c")) === f.count);
+    });
+    if ($("gCnt")) { $("gCnt").disabled = ex; $("gCnt").value = f.count; }
+    var h = $("gCntHint");
+    if (h) { h.hidden = !ex; h.textContent = ex ? "Dəqiq bölgü: " + genSplitText(f) + "." : ""; }
+    var sp = $("gSplit");
+    if (sp) sp.hidden = !ex;
+    if ($("gSplitSum")) $("gSplitSum").innerHTML = "Cəmi: <b>" + genSplitSum(f) + "</b> sual";
   }
   //  937: «Testdə: X çətin, Y orta, Z asan» - mix = {hard, mid, easy}
   function genMixText(m) {
@@ -10898,8 +10956,9 @@
     if (f.difficulty.length) x.push(f.difficulty.slice().sort().map(function (d) { return DIFF[d].toLowerCase(); }).join(", "));
     if (f.mode === "harder") x.push("daha çətin");
     if (f.mode === "easier") x.push("daha asan");
+    if (f.mode === "exact") { var sp = genSplit(f); x.push("dəqiq: " + sp.easy + " asan, " + sp.mid + " orta, " + sp.hard + " çətin"); }
     if (f.title) x.push("«" + f.title + "»");
-    if (GCNTS.indexOf(f.count) < 0) x.push(f.count + " sual");
+    if (GCNTS.indexOf(f.count) < 0 && f.mode !== "exact") x.push(f.count + " sual");
     return x.join(" · ");
   }
   //  «Kimə veriləcək?» - qrup secimi; sagirdden gelende «yalnız Ad», tovsiyeden gelende hedefli siyahi
@@ -10954,6 +11013,7 @@
           '<div class="gpickb"><input id="gTq" autocomplete="off" placeholder="Mövzu axtar — məs. kəsr, zərf…" aria-label="Mövzu axtar">' +
             '<div id="gTqHits"></div><div id="gTopBox">' + genTopHtml(f) + "</div></div></details>" +
         '<label>Sual sayı</label><div class="segs gcnt" id="gCntS">' + genCntSegs(f) + "</div>" +
+        '<p class="muted gh" id="gCntHint" hidden></p>' +
         '<details class="gmore" id="gMore"' + (GMORE ? " open" : "") + '><summary><span><b>Əlavə seçimlər</b>' +
             '<i id="gMoreSum">' + esc(genMoreSum(f)) + "</i></span>" + ic("right", "ar") + "</summary>" +
           '<div class="gmoreb">' +
@@ -10961,10 +11021,12 @@
               seg("mine", "Öz suallarım", f.pool) + seg("platform", "Hazır suallar", f.pool) + seg("all", "Hamısı", f.pool) + "</div>" +
             //  937: «Asan / Orta / Çətin» FILTRI evezine SEVIYYE (siralama): movzuda sual varsa test hemise yigilir
             '<label>Səviyyə</label><div class="segs" id="gMode">' +
-              seg("mixed", "Qarışıq", f.mode || "mixed") + seg("easier", "Daha asan", f.mode || "mixed") + seg("harder", "Daha çətin", f.mode || "mixed") + "</div>" +
+              seg("mixed", "Qarışıq", f.mode || "mixed") + seg("easier", "Daha asan", f.mode || "mixed") + seg("harder", "Daha çətin", f.mode || "mixed") +
+              seg("exact", "Dəqiq say", f.mode || "mixed") + "</div>" +
             '<p class="muted gmhint" id="gModeHint">' + esc(genModeHint(f)) + "</p>" +
+            genSplitHtml(f) +
             '<div class="fieldrow"><div><label for="gTitle">Testin adı</label>' +
-              '<input id="gTitle" maxlength="120" placeholder="boş qalsa: fənn · sinif · tarix" value="' + esc(f.title) + '"></div>' +
+              '<input id="gTitle" maxlength="120" placeholder="boş qalsa: mövzu · sinif · tarix" value="' + esc(f.title) + '"></div>' +
               '<div style="flex:0 0 140px"><label for="gCnt">Dəqiq sual sayı</label>' +
               '<input id="gCnt" type="number" min="1" max="100" inputmode="numeric" value="' + f.count + '"></div></div>' +
           "</div></details>" +
@@ -11008,7 +11070,23 @@
       var b = e.target.closest ? e.target.closest("[data-v]") : null;
       if (!b) return;
       f.mode = b.getAttribute("data-v");
+      //  952: deqiq bolgude say bolgunun cemidir
+      if (f.mode === "exact") { var n0 = genSplitSum(f); if (n0 >= 1 && n0 <= 100) f.count = n0; }
       genSync();
+    });
+    var tsp = null;
+    on("gSplit", "input", function (e) {
+      var k = e.target && e.target.getAttribute ? e.target.getAttribute("data-k") : "";
+      if (!k) return;
+      var v = String(e.target.value).trim(), n = v === "" ? 0 : Math.floor(Number(v));
+      if (!(n >= 0)) return;
+      genSplit(f)[k] = Math.min(n, 100);
+      var sm = genSplitSum(f);
+      if (sm >= 1 && sm <= 100) f.count = sm;
+      genCntLock(f);
+      if ($("gMoreSum")) $("gMoreSum").textContent = genMoreSum(f);
+      clearTimeout(tsp);
+      tsp = setTimeout(genPreview, 350);
     });
     //  Dinleyici gTopBox-a baglanir: qutunun ICI genSync-de yeniden yazilir
     on("gTopBox", "click", function (e) {
@@ -11058,6 +11136,7 @@
     on("gTitle", "input", function () { f.title = $("gTitle").value; if ($("gMoreSum")) $("gMoreSum").textContent = genMoreSum(f); });
     var t = null;
     function cntSet(n, fromInput) {
+      if (f.mode === "exact") return;
       f.count = n;
       Array.prototype.forEach.call(document.querySelectorAll("#gCntS [data-c]"), function (x) {
         x.classList.toggle("on", Number(x.getAttribute("data-c")) === n);
@@ -11139,6 +11218,14 @@
       return;
     }
     if (mb && !busy) mb.disabled = false;
+    //  952: bolgunun cemi 1..100 olmalidir - serverden evvel burada deyilir
+    if (f.mode === "exact" && (genSplitSum(f) < 1 || genSplitSum(f) > 100)) {
+      if ($("gPrev")) $("gPrev").innerHTML = genSplitSum(f) < 1
+        ? '<p class="gneed">' + ic("info") + "Bölgüdə ən azı bir sual olsun.</p>"
+        : msg("err", "Testdə ən çoxu 100 sual ola bilər — bölgünün cəmi " + genSplitSum(f) + ".");
+      if (mb && !busy) mb.disabled = true;
+      return;
+    }
     var my = JSON.stringify(genRule(f));
     sb.rpc("rpc_generate_preview", { p_rule: genRule(f) })
       .then(function (v) {
@@ -11148,11 +11235,20 @@
         if (!box || JSON.stringify(genRule(genFilter())) !== my) return;
         v = v || {};
         var found = Number(v.found) || 0, want = Number(v.want) || f.count;
+        //  952: deqiq bolgu tutmur - hansi seviyyeden nece istenib / tapilib; nisbet ozu deyismir
+        if (f.mode === "exact" && (v.short || []).length) {
+          box.innerHTML = msg("err", "Dəqiq bölgü tutmur: " + v.short.map(function (x) {
+              return x.ad + " — " + x.want + " lazımdır, yalnız " + x.found + " tapıldı";
+            }).join("; ") + ". Nisbət özü dəyişdirilmir: həmin səviyyənin sayını azaldın və ya mövzunu, sinfi genişləndirin.");
+          var mb2 = $("btnMake");
+          if (mb2 && !busy) mb2.disabled = true;
+          return;
+        }
         //  26.10: hər şey qaydasindadirsa bir kicik setir (yasil qutu yox) - problem olanda qutu
         box.innerHTML = v.enough
           ? '<p class="gok">' + ic("check") + "Hovuzda kifayət qədər sual var — " + want + " sual yığılacaq.</p>" +
             //  937: «Daha asan / çətin»de terkib deterministikdir - evvelceden yazilir; «Qarışıq»da yalniz vereqde
-            (f.mode === "harder" || f.mode === "easier" ? '<p class="gmix" id="gMix">' + esc(genMixText(v.mix)) + ".</p>" : "")
+            (f.mode === "harder" || f.mode === "easier" || f.mode === "exact" ? '<p class="gmix" id="gMix">' + esc(genMixText(v.mix)) + ".</p>" : "")
           //  Yeni muellimin oz suali yoxdur - bu xeta deyil, yol
           //  gostermekdir (evvel ilk aciliska qirmizi xeta cixirdi)
           : (f.pool === "mine" && !(Number((FAC.usage || {}).used) || 0)
@@ -11173,9 +11269,20 @@
   /*  Ad bos qalanda "Avtomatik test" evezine menali ad: fenn, sinif,
       tarix.  Canlida "1" adli test gorundu - muellim ad yazmaga vaxt
       qoymur, siyahida ise hansi test oldugu bilinmirdi.  */
+  /*  UX-09 (GPT 08.12): «Riyaziyyat · 7-ci sinif · 8 dek» mövzunu demirdi - eyni gün iki
+      müxtəlif mövzudan test siyahıda eyni adla qarışırdı.  Tək mövzu -> mövzunun adı, bir neçə
+      mövzu -> ilk mövzu + «və daha N», mövzu seçilməyibsə fənn (əvvəlki kimi).  Müəllim
+      ad sahəsinə yazsa o qalır.  */
   function genAutoTitle(f) {
     var sub = (FAC.subjects || []).filter(function (x) { return x.slug === f.subject; })[0];
-    var parts = [sub ? sub.name : "Test"];
+    var tops = (f.topics || []).map(function (id) {
+      var t = (FAC.topics || []).filter(function (x) { return x.id === id; })[0];
+      return t ? t.name : "";
+    }).filter(Boolean);
+    if (!tops.length && (f.remNames || []).length) tops = f.remNames.slice();
+    var parts = [tops.length === 1 ? tops[0]
+               : tops.length > 1 ? tops[0] + " və daha " + (tops.length - 1) + " mövzu"
+               : (sub ? sub.name : "Test")];
     if (f.levels.length === 1) parts.push(levelNameByCode2(f.levels[0]));
     else if (f.levels.length > 1) parts.push(f.levels.slice().sort(function (a, b) {
       return Number(a) - Number(b); }).join(", ") + " siniflər");
@@ -13025,6 +13132,38 @@
      Serverde de eyni qaydalar var - bura yalniz erken xeberdarliqdir.
      ================================================================ */
   var QD = null;   // redakte olunan sual
+  /*  UX-08 (GPT 08.12): saxlanmamis forma xeberdarliqsiz itirdi.  Indi formadan saxlamadan
+      cixanda (menyu, Geri, basqa kecid) DEYISMIS forma qaralama kimi yaddasda qalir; ayni suala
+      (yeni sual - «new») qayidanda berpa olunur, ustde «Təmizlə / Dəyişiklikləri at» secimi var.
+      Deyisilmeyen formada hec ne saxlanmir ve xeberdarliq cixmir (adi kecid yorulmur).
+      Yeni sual: yalniz metn sahelerinden biri doludursa deyismis sayilir; redakte: ilkin haldan ferq.  */
+  var QDRAFT = null;      //  {key: "new" | sual id, q: QD sureti}
+  var QD_KEY = "";        //  acıq formanin acari
+  var QD_BASE = null;     //  acılan anda formanin hali (muqayise ucun); saxlanandan sonra null
+  var QD_RESTORED = false;
+  function qSnap(q) {
+    return JSON.stringify([q.body, q.kind, q.explanation, q.difficulty, q.subject, q.level, q.topic_id,
+      q.quarter, q.month, q.options, q.paramsText, q.tags, q.media]);
+  }
+  function qDirty() {
+    if (!QD || QD_BASE == null) return false;
+    if (!QD.id) {
+      var t = function (x) { return String(x || "").trim(); };
+      return !!(t(QD.body) || t(QD.explanation) || t(QD.paramsText) ||
+        (QD.options || []).some(function (o) { return t(o.body); }));
+    }
+    return qSnap(QD) !== QD_BASE;
+  }
+  function qDraftKeep() {
+    if (QD_BASE == null || !$("qbody")) return;
+    collect();
+    if (qDirty()) {
+      var c = JSON.parse(JSON.stringify(QD));
+      c.media = c.media0;    //  saxlanmamis sekil faylı cixista silinir (dropPending) - qaralamaya dusmur
+      QDRAFT = { key: QD_KEY, q: c };
+    }
+    QD_BASE = null;
+  }
   /*  939: sualin sekli.  Fayl secilen kimi kicildilir ve Storage-e yuklenir
       (IMG_PENDING), sual saxlananda media_url-e yazilir.  Saxlamadan
       cixilsa ve ya sekil deyisdirilse, saxlanmamis fayl silinir - hesabin
@@ -13189,6 +13328,10 @@
         options: [{ body: "", correct: true }, { body: "", correct: false }],
         used_in: 0, answered: 0, paramsText: "", media: "", media0: ""
       };
+      //  UX-08: muqayise ucun ilkin hal; eyni formanin qaralamasi varsa onu berpa edirik
+      QD_KEY = id; QD_BASE = qSnap(QD); QD_RESTORED = false;
+      if (QDRAFT && QDRAFT.key === id) { QD = QDRAFT.q; QD_RESTORED = true; }
+      QDRAFT = null;
       drawQuestion();
     }).catch(function (e) { if (live()) show(msg("err", fail(e))); });
   }
@@ -13200,6 +13343,12 @@
     show(
       '<button class="btn sm ghost" id="btnBack">' + ic("back") + esc(backLabel("Sual bankı")) + "</button>" +
       '<div class="spacer"></div>' +
+      (QD_RESTORED
+        ? '<div class="ok qdraft" id="qDraftN">' + ic("info") + "<span>" +
+            (isNew ? "Saxlanmamış qaralama bərpa olundu." : "Saxlanmamış dəyişikliklər bərpa olundu.") +
+            '</span><button type="button" class="btn sm ghost" id="qDraftX">' +
+            (isNew ? "Təmizlə" : "Dəyişiklikləri at") + "</button></div>"
+        : "") +
 
       '<div class="card">' +
         '<label for="qbody">Sual</label>' +
@@ -13324,6 +13473,12 @@
     );
 
     on("btnBack", "click", function () { goBack("#/b"); });
+    //  UX-08: berpa olunmus qaralamani at - forma ilkin hala qayidir
+    on("qDraftX", "click", function () {
+      QDRAFT = null; QD_BASE = null; QD_RESTORED = false;
+      dropPending();
+      screenQuestion(QD_KEY);
+    });
     on("qparTry", "click", paramsPreview);
     bindImg();
     drawOptions();
@@ -13677,7 +13832,7 @@
         QD.media0 = QD.media;
         if (old) sb.removeFile("sual-sekil", old).catch(function () {});
       });
-    }).then(function () { nav("#/b"); })
+    }).then(function () { QD_BASE = null; QDRAFT = null; QD_RESTORED = false; nav("#/b"); })
       .catch(function (e) {
         setBusy("qSave", false, q.id ? "Dəyişikliyi saxla" : "Sualı yadda saxla");
         var t = fail(e);
@@ -13703,6 +13858,7 @@
         //  939: tamamile silinen sualin sekli de silinir (arxivlenende qalir)
         if (gone) sb.removeFile("sual-sekil", gone).catch(function () {});
         dropPending();
+        QD_BASE = null; QDRAFT = null; QD_RESTORED = false;
         nav("#/b");
       })
       .catch(function (e) {
@@ -13887,6 +14043,8 @@
         ekranina atilardi.  Suzgec deyisiklikleri screenGen()-i
         birbasa cagirir, ora dusmur. */
     if (GF && m[0] !== "gen") { GF.back = ""; GF.backName = ""; }
+    //  UX-08: sual formasindan saxlamadan cixildi - deyismis forma qaralama kimi qalir
+    if (m[0] !== "q" || (m[1] || "") !== QD_KEY) qDraftKeep();
     //  939: sual redaktorundan saxlamadan cixildi - yuklenmis fayl silinir
     if (IMG_PENDING && m[0] !== "q") dropPending();
     if (m[0] !== "me" && m[0] !== "adm" && m[0] !== "bize") FB_FROM = FB_PAGE[m[0] || ""] || (m[0] || "İcmal");

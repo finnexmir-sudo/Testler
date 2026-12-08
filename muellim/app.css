@@ -3652,3 +3652,23 @@ body.bnav-on .afoot.mini{display:none}
 .agbtn{display:flex;gap:8px;flex-wrap:wrap}
 .agbtn .btn{flex:1 1 200px}
 .agbtn .btn{min-height:44px}
+/* 951 (UX-07): gozleyen test setri tapsirigin neticelerine aparir */
+.stp .stpr .stpa{display:flex;flex-direction:column;justify-content:center;min-height:44px;color:inherit;text-decoration:none}
+.stp .stpr .stpa b{color:var(--brand)}
+.stp .stpr .stpa:hover b{text-decoration:underline}
+/* UX-08: berpa olunmus sual qaralamasi */
+.qdraft{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.qdraft span{flex:1 1 200px}
+.qdraft .btn{min-height:44px}
+/* 952: deqiq cetinlik bolgusu - asan / orta / cetin */
+#main.gpg .gsplit{margin:2px 0 6px}
+#main.gpg .gsplit .gsplr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#main.gpg .gsplit .gsplr label{margin:4px 0 6px}
+#main.gpg .gsplit input{width:100%;min-height:44px}
+#main.gpg .gsplit .gssum{margin:8px 0 0;font-size:14px;color:var(--fg-2)}
+#main.gpg .gsplit[hidden],#main.gpg #gCntHint[hidden]{display:none}
+#main.gpg .segs.gcnt .seg:disabled{opacity:.45;cursor:not-allowed}
+/* 952: Seviyye 4 secimdir - dar ekranda 2 x 2, yazilar kesilmir */
+@media (max-width:560px){
+  #main.gpg #gMode{display:grid;grid-template-columns:1fr 1fr}
+}

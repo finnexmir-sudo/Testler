@@ -196,3 +196,4 @@ echo
 #  UX-05 / UX-06 (GPT 08.12 ikinci yoxlama): kohne sinif/movzu dasinmir, vereqde qrup sessiz secilmir
 echo "48/48 UX-05/06 - qrupdan Test yig, vereqde qrup secimi"
 python3 test/e2e_ux0506.py
+python3 test/e2e_ux0709.py
