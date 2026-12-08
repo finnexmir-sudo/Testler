@@ -185,3 +185,14 @@ echo
 #  gecikmis yoxlama, valideyn karti.  Pilot bayragi test sonunda sifirlanir.
 echo "45/45 ferdi oyrenme sinagi - kesrler (E0-E8 + valideyn)"
 python3 test/e2e_ferdi_kesr.py
+echo
+#  951 (GPT 08.12): tapsiriq neticeleri bir yerden; verilmis test secimde qalir + siyahi sinfe gore
+echo "46/48 tapsiriq neticeleri (#/ar) - alicilar, ilk cehd, cehd secimi, hedefli"
+python3 test/e2e_tapsiriq_netice.py
+echo
+echo "47/48 Test ver secimi - Bu qrupa verilib, baglı bolmeler, axtaris butun siniflerde"
+python3 test/e2e_test_ver_secim.py
+echo
+#  UX-05 / UX-06 (GPT 08.12 ikinci yoxlama): kohne sinif/movzu dasinmir, vereqde qrup sessiz secilmir
+echo "48/48 UX-05/06 - qrupdan Test yig, vereqde qrup secimi"
+python3 test/e2e_ux0506.py

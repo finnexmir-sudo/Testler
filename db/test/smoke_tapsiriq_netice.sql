@@ -161,6 +161,24 @@ begin
 end $$;
 \echo 'OK  2 · hedefli tapsiriq: yalniz secilmis sagirdler, tek setir de isleyir'
 
+-- 2b · UX-07: rpc_lesson_prep gozleyen testleri ayrica verir (ad, son tarix, tapsiriq id-si), say = siyahi
+do $$
+declare v jsonb; r jsonb; t1 uuid := current_setting('smoke.t1')::uuid; t3 uuid := current_setting('smoke.t3')::uuid;
+begin
+  v := public.rpc_lesson_prep('cccc0000-0000-0000-0000-0000000000f1');
+  select x into r from jsonb_array_elements(v->'pending') x where x->>'student_id' = '5555000f-0000-0000-0000-0000000000f4';
+  assert (r->>'n')::int = jsonb_array_length(r->'items'), 'say ve siyahi ferqli: ' || r::text;
+  assert (select array_agg((i->>'test_id')::uuid order by i->>'title') from jsonb_array_elements(r->'items') i)
+         @> array[t1, t3] and jsonb_array_length(r->'items') = 2, 'D: t1 + t3 olmali idi (t2 bitirib): ' || r::text;
+  assert (select bool_and(i ? 'id' and i ? 'closes_at' and i->>'title' <> '') from jsonb_array_elements(r->'items') i), 'sahe yoxdur';
+  assert (select bool_and(exists (select 1 from public.assignments a where a.id = (i->>'id')::uuid and a.test_id = (i->>'test_id')::uuid))
+            from jsonb_array_elements(r->'items') i), 'id tapsiriga uygun deyil';
+  --  A t1-i bitirib - siyahida yoxdur
+  select x into r from jsonb_array_elements(v->'pending') x where x->>'student_id' = '5555000f-0000-0000-0000-0000000000f1';
+  assert not exists (select 1 from jsonb_array_elements(r->'items') i where (i->>'test_id')::uuid = t1), 'A: bitirdiyi test gozleyir';
+end $$;
+\echo 'OK  2b · gozleyen testler: ad, son tarix, tapsiriq id-si; say = siyahi; bitirilen yoxdur'
+
 -- 3 · son tarix kecib: islemeyen «kecib»
 reset role; reset request.jwt.claim.sub;
 update public.assignments set opens_at = now() - interval '9 days', closes_at = now() - interval '1 day'

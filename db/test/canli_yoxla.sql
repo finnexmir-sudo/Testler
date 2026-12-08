@@ -170,6 +170,16 @@ select * from (values
         and (select count(*) from f where proname in ('generate_pick','daily_pool','practice_pool','mesq_pool')
                and def like '%ferdi_ehtiyat%') = 4
         and has_function_privilege('anon', 'public.rpc_ferdi_state(text)', 'EXECUTE'))),
+ ('952 test yığ: dəqiq çətinlik bölgüsü (asan + orta + çətin)',
+    (select exists (select 1 from f where proname = 'generate_pick' and def like '%v_split%' and def like '%ferdi_ehtiyat%')
+        and exists (select 1 from f where proname = 'rpc_generate_test' and def like '%gen_short%')
+        and exists (select 1 from f where proname = 'rpc_generate_preview' and def like '%gen_short%')
+        and not has_function_privilege('anon', 'public.rpc_generate_preview(jsonb,uuid)', 'EXECUTE'))),
+ ('951 tapşırıq nəticələri bir yerdən + verilmiş test seçimdə qalır (mövzu sahələri) + gözləyən testlərin adı',
+    (select exists (select 1 from f where proname = 'rpc_assignment_results')
+        and exists (select 1 from f where proname = 'rpc_available_tests' and def like '%subject_slug%')
+        and exists (select 1 from f where proname = 'rpc_lesson_prep' and def like '%''items''%')
+        and not has_function_privilege('anon', 'public.rpc_assignment_results(uuid[])', 'EXECUTE'))),
  ('950 fərdi sınaq: yoxlama sualı seçimi sürətli (görülənlər bir dəfə)',
     (select exists (select 1 from f where proname = 'ferdi_sec' and def like '%v_gr%')
         and exists (select 1 from f where proname = 'ferdi_gorulen' and def like '%e::uuid%'))),

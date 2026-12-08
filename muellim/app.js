@@ -4397,7 +4397,18 @@
       box.hidden = false;
       on("gsStu", "click", function (e) { e.preventDefault(); STU_FOCUS = true; tabGo("#/g/" + g.id + "/s"); });
       on("gkKodAll", "click", function (e) { e.preventDefault(); tabGo("#/g/" + g.id + "/s"); });
-      on("gsGen", "click", function () { GEN_ENTRY = { id: g.id, name: g.name || "" }; nav("#/gen"); });
+      on("gsGen", "click", function () {
+        /*  UX-05 (GPT 08.12): evvel yalniz alici qoyulurdu - generatorun KOHNE sinfi ve movzusu
+            (meselen 7-ci sinif · Rasional ededler) yeni 5-ci sinif qrupuna dasinirdi.  Ilk test
+            yolunda qrupun sinfi secilir, movzu ve diger kohne secimler temizlenir.  */
+        loadLevels().catch(function () {}).then(function () {
+          var f = genFilter(), kod = levelCode(g.level_id);
+          f.levels = kod ? [kod] : []; f.topics = []; f.remNames = []; f.difficulty = []; f.mode = "mixed";
+          f.cls = ""; f.title = ""; f.asg = ""; f.asgStu = ""; f.asgStus = []; f.back = ""; f.backName = "";
+          GEN_ENTRY = { id: g.id, name: g.name || "" };
+          nav("#/gen");
+        });
+      });
       Array.prototype.forEach.call(box.querySelectorAll("[data-gk]"), function (b) {
         b.addEventListener("click", function () { copyText(stuCodeText(girmeyen[Number(b.getAttribute("data-gk"))]), b); });
       });
@@ -11096,7 +11107,8 @@
     kimBind();
     //  qrup siyahisi + sagird saylari ayrica dolur - secim suzgec deyismelerinde itmesin
     if (!f.back) Promise.all([
-      sb.select("classes", { select: "id,name,level_id", eq: { account_id: ACC.id }, order: "name" }),
+      sb.select("classes", { select: "id,name,level_id", eq: { account_id: ACC.id }, order: "name" })
+        .then(function (r) { return loadLevels().catch(function () {}).then(function () { return r; }); }),
       sb.select("students", { select: "id,class_id", eq: { account_id: ACC.id, is_active: true } }).catch(function () { return []; })
     ]).then(function (rr) {
       CLS = rr[0] || [];
@@ -11604,7 +11616,8 @@
     show('<div class="card"><div class="skel">Yüklənir…</div></div>');
     Promise.all([
       sb.rpc("rpc_test_preview", { p_test_id: id }),
-      sb.select("classes", { select: "id,name", eq: { account_id: ACC.id }, order: "name" }),
+      sb.select("classes", { select: "id,name,level_id", eq: { account_id: ACC.id }, order: "name" })
+        .then(function (r) { return loadLevels().catch(function () {}).then(function () { return r; }); }),
       //  bu testin movcud teyinatlari - "verilib" siyahisi ucun
       sb.select("assignments", { select: "class_id,student_id,closes_at", eq: { test_id: id } })
         .catch(function () { return []; }),
@@ -11817,6 +11830,14 @@
     });
     var given = classes.filter(function (c) { return asgMap[c.id]; });
     var freeCls = classes.filter(function (c) { return !asgMap[c.id]; });
+    /*  UX-06 (GPT 08.12): «Heç kimə — yalnız test yığılsın» ile yigilan 7-ci sinif testinin
+        vereqinde Qrup secimi SESSIZ ilk qrup idi (11-ci sinif — DİM hazırlıq, bütün qrup 5).
+        Indi qrup secilmeyib gelir - muellim ozu secir.  Testin sinfine uygun qruplar evvelde
+        ve «test sinfinə uyğun» yazilir (teklif, secim yox).  Qrup evvelceden niyyetle gelibse
+        (generatorda alici secilib / xeta - PSEND_T, xeta.cid) - o secili qalir (asagida).  */
+    var tLv = String(t.level || "");
+    function clsFits(c) { return !!tLv && levelName(c.level_id) === tLv; }
+    freeCls = freeCls.filter(clsFits).concat(freeCls.filter(function (c) { return !clsFits(c); }));
     var qs = t.questions || [];
     var done = Number(t.done) || 0;
     //  Diaqnostik test (118): "her movzudan 3 sual", yalniz bir sagirde.
@@ -11974,19 +11995,23 @@
                   ? '<details class="fold pother"><summary>Başqa qrupa da ver</summary>'
                   : '<p class="muted" style="margin:0 0 10px"><b>Başqa qrupa da vermək üçün:</b></p>')
               : "") +
+            //  UX-06: evvel QRUP, sonra «Kimə» (sagird siyahisi qrupdan asilidir)
+            '<div><label for="pCls">Qrup</label><select id="pCls">' +
+              '<option value=""' + (xeta && xeta.cid ? "" : " selected") + ">— Qrupu seçin —</option>" +
+              freeCls.map(function (c) {
+                return '<option value="' + esc(c.id) + '"' +
+                  (xeta && xeta.cid === c.id ? " selected" : "") + ">" + esc(c.name) +
+                  (clsFits(c) ? " · test sinfinə uyğun" : "") +
+                  (soloN[c.id] ? " · " + soloN[c.id] + " şagirdə verilib" : "") +
+                  "</option>";
+              }).join("") + "</select></div>" +
             '<div><label for="pWho">Kimə</label>' +
               '<select id="pWho"></select></div>' +
             '<div id="pWhoMany" class="pwmbox" style="display:none"></div>' +
             '<p class="muted" style="margin:-8px 0 14px">Tək şagird ' +
               "seçsəniz, tapşırığı yalnız o görəcək — qrupun qalanı yox.</p>" +
             '<div class="fieldrow">' +
-              '<div><label for="pCls">Qrup</label><select id="pCls">' +
-                freeCls.map(function (c) {
-                  return '<option value="' + esc(c.id) + '"' +
-                    (xeta && xeta.cid === c.id ? " selected" : "") + ">" + esc(c.name) +
-                    (soloN[c.id] ? " · " + soloN[c.id] + " şagirdə verilib" : "") +
-                    "</option>";
-                }).join("") + "</select></div>" +
+
               //  26.10: brauzerin «11/02/2026» yazisi caşdirirdi - sahede «2 noyabr 2026, bazar ertəsi»
               //  yazilir, altinda hemin tarix secicisi (basanda acilir)
               '<div><label for="pDate">Son tarix</label>' +
@@ -12168,6 +12193,13 @@
         if (a.student_id && a.class_id === cls) taken[a.student_id] = true;
       });
       mine = mine.filter(function (st) { return !taken[st.id]; });
+      //  UX-06: qrup secilmeyib - «Kimə» de bos qalir (sagird siyahisi qrupdan asilidir)
+      sel.disabled = !cls;
+      if (!cls) {
+        sel.innerHTML = '<option value="">Əvvəl qrupu seçin</option>';
+        if ($("pWhoMany")) { $("pWhoMany").innerHTML = ""; $("pWhoMany").style.display = "none"; }
+        return;
+      }
       sel.innerHTML = '<option value="">Bütün qrup' +
         (mine.length ? " (" + mine.length + " şagird)" : "") + "</option>" +
         //  Sira 3 (934): qrupun bir hissesi - secilenler isarelenir
@@ -12214,7 +12246,7 @@
     on("pDate", "change", pDateShow);
     //  masaustunde sahenin istenilen yerine basanda secici acilsin (yalniz ikon yox)
     on("pDate", "click", function () { try { if ($("pDate").showPicker) $("pDate").showPicker(); } catch (e) {} });
-    on("pCls", "change", fillWho);
+    on("pCls", "change", function () { fillWho(); if ($("pAsgMsg")) $("pAsgMsg").innerHTML = ""; });
     on("pWho", "change", function () {
       var box = $("pWhoMany");
       if (box) box.style.display = $("pWho").value === "__many" ? "" : "none";
@@ -12281,7 +12313,11 @@
     on("btnPAsg", "click", function () {
       if (busy) return;
       var cls = ($("pCls") || {}).value;
-      if (!cls) return;
+      if (!cls) {
+        $("pAsgMsg").innerHTML = msg("err", "Qrupu seçin — test hansı qrupa verilsin?");
+        if ($("pCls") && $("pCls").focus) $("pCls").focus();
+        return;
+      }
       var day = ($("pDate") || {}).value || "";
       var closes = null;
       if (day) {

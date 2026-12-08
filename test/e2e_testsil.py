@@ -101,6 +101,8 @@ with sync_playwright() as p:
 
     print("D · Şagird işləyibsə silinmir")
     t2 = gen("Samir 2")
+    #  UX-06 (08.12): vereqde qrup ozu secilmir - muellim secir
+    t.select_option("#pCls", index=1)
     t.fill("#pDate", (datetime.date.today() + datetime.timedelta(days=5)).isoformat()); t.click("#btnPAsg")
     t.wait_for_selector(".pgiven", timeout=15000)
     sid = db("select id::text i from public.students limit 1", one=True)["i"]

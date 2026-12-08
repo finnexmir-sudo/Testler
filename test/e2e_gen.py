@@ -225,6 +225,11 @@ with sync_playwright() as pw:
 
     print("F · Vərəqdən qrupa təyin etmək")
     day = (datetime.date.today() + datetime.timedelta(days=5)).isoformat()
+    #  UX-06 (08.12): qrup OZU secilmir - secmeden «Testi ver» xeta verir, sonra muellim secir
+    ok(pg.eval_on_selector("#pCls", "e => e.value") == "", "veraqde qrup ozu secilmir")
+    pg.click("#btnPAsg"); pg.wait_for_timeout(300)
+    ok("Qrupu seçin" in pg.inner_text("#pAsgMsg"), "qrupsuz «Testi ver» qrup secimini isteyir")
+    pg.select_option("#pCls", index=1)
     pg.fill("#pDate", day)
     pg.select_option("#pTry", "2")
     pg.click("#btnPAsg")

@@ -74,6 +74,8 @@ with sync_playwright() as p:
     ok(tid["s"] == 300, "limit bazaya yazildi (5 deq = 300 s)", tid["s"])
     ok("⏱ 5 dəq" in t.inner_text("#main"), "vereq basliginda ⏱ 5 deq")
     ok("5 dəq" in t.inner_text("#pLim summary"), "secim yeniden acilanda qalir")
+    #  UX-06 (08.12): vereqde qrup ozu secilmir - muellim secir
+    t.select_option("#pCls", index=1)
     t.fill("#pDate", (datetime.date.today() + datetime.timedelta(days=5)).isoformat())
     t.select_option("#pTry", "3"); t.click("#btnPAsg"); t.wait_for_selector(".pgiven", timeout=15000)
     t.evaluate("window.scrollTo(0,0)"); t.wait_for_timeout(300); t.screenshot(path=SHOT + "/m_vereq.png")
