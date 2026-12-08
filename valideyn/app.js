@@ -155,10 +155,17 @@
       var gz = sk.filter(function (k) { return k.phase === "gozle" && k.due; })
                  .sort(function (a, b) { return new Date(a.due) - new Date(b.due); })[0];
       if (gz && !v.gec_hazir) due = esc(gz.ad) + " — " + esc(frDateV(gz.due));
+      //  UX-10: butun esas bacariqlar kecibse aydin yekun - saxta «növbəti addım» yox
+      var esas = sk.filter(function (k) { return k.rol !== "onsert"; });
+      var bitdi = !next && !due && esas.length && esas.every(function (k) { return k.phase === "kecdi"; });
       box.innerHTML = "<h2>" + esc(v.ad || "Özünü yoxla") + "</h2>" +
-        '<div class="card frv">' + rows +
+        '<div class="card frv">' +
+          //  UX-10: ehate - muellim testlerinin sayina ve ortasina qarismir
+          '<p class="frv-sub frv-eh">Fərdi yoxlama — müəllim testlərindən ayrıdır, test sayına və ortaya qarışmır.</p>' +
+          rows +
           ((next || due) ? '<p class="frv-sub">' + (next ? "<b>Növbəti addım:</b> " + next + ". " : "") +
-            (due ? "<b>Növbəti yoxlama:</b> " + due + "." : "") + "</p>" : "") +
+            (due ? "<b>Növbəti yoxlama:</b> " + due + "." : "") + "</p>"
+           : bitdi ? '<p class="frv-sub"><b>Bu dövrə bitdi:</b> bütün bacarıqlar gecikmiş yoxlamanı köməksiz keçdi.</p>' : "") +
         "</div>";
     }).catch(function () {});
   }
@@ -457,7 +464,9 @@
         "Nəticələr aşağıdadır.</p>" +
         '<p class="muted">Ortalama və keçən ayla müqayisə abunə ilə açılır.</p>';
     } else {
-      out += '<p class="muted">Hələ test yazılmayıb.</p>';
+      //  UX-10 (GPT 08.12): bu blok MUELLIM testleridir - ferdi yoxlama ayrica kartdadir, ona gore
+      //  «Hələ test yazılmayıb» ferdi neticelerin yaninda ziddiyyet kimi oxunurdu
+      out += '<p class="muted">Müəllimin testlərindən hələ nəticə yoxdur.</p>';
     }
     out += "</div>";
 

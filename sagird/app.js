@@ -744,10 +744,12 @@
         //  ailə uşağında başlanğıc yoxlama yoxdursa bölmə göstərilmir
       } else if (!asg.length) {
         //  191: ev tapsirigi varsa «tapsiriq yoxdur» yalan olardi - «test» deyirik
+        //  UX-10 (GPT 08.12): bolme MUELLIM tapsirigidir - ferdi yoxlama (Özünü yoxla) ayrica kartdir.
+        //  «Müəllimin tapşırıq verməsini gözlə» vəd kimi oxunurdu (ferdi dovre bitende de) - indi fakt deyilir.
         h += '<div class="card pad0" id="asgEmpty"><div class="empty"><div class="ic">' + ic("check") +
-             "</div><b>" + (hw.length ? "Test tapşırığı yoxdur" : "Tapşırıq yoxdur") + "</b>" +
+             "</div><b>" + (hw.length ? "Müəllimin test tapşırığı yoxdur" : "Müəllim tapşırığı yoxdur") + "</b>" +
              (prac.length ? "Aşağıdakı testlərlə məşq edə bilərsən."
-                          : "Müəllimin tapşırıq verməsini gözlə.") + "</div></div>";
+                          : "Müəllim test verəndə burada görünəcək.") + "</div></div>";
       } else {
         h += (asgOpen.length
           ? '<div class="card pad0">' + asgOpen.map(function (t) {

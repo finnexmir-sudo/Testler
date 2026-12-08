@@ -386,10 +386,27 @@ with sync_playwright() as pw:
     #  946: valideyn novbeti addimi serverden alir - sagirdin esas duymesi ile eyni is («Çıxma: əvvəl ön şərti yoxlayaq»)
     ok("Növbəti addım: Çıxma — əvvəl ön şərt yoxlaması" in vt, "valideyn: «Növbəti addım: Çıxma — əvvəl ön şərt yoxlaması» (şagird düyməsi ilə eyni)",
        vt.replace("\n", " "))
+    #  UX-10 (GPT 08.12): fərdi kartın əhatəsi açıq yazılır; müəllim test bloku «Hələ test yazılmayıb» demir
+    ok("müəllim testlərindən ayrıdır" in vt, "valideyn: fərdi yoxlama müəllim testlərindən ayrıdır")
+    ok("Hələ test yazılmayıb" not in vp.inner_text("#main"), "valideyn: köhnə «Hələ test yazılmayıb» yoxdur")
     if SHOT:
         vp.screenshot(path=SHOT + "/fr_V_netice_390.png", full_page=True)
         vp.set_viewport_size({"width": 1280, "height": 900}); vp.wait_for_timeout(200)
         vp.screenshot(path=SHOT + "/fr_V_netice_1280.png", full_page=True)
+    #  UX-10: bütün əsas bacarıqlar keçibsə aydın yekun, saxta «Növbəti addım» yox (vəziyyət müvəqqəti, sonra qaytarılır)
+    keep = db("""select bac, phase, result, due_at from public.ferdi_progress
+                  where student_id = 'dddd0000-0000-0000-0000-00000000e944'""")
+    db("""update public.ferdi_progress set phase = 'kecdi', result = 'kecdi_3', due_at = null
+           where student_id = 'dddd0000-0000-0000-0000-00000000e944'""")
+    vp.reload(); vp.wait_for_selector("#frCard .frv-row", timeout=20000)
+    vt2 = vp.inner_text("#frCard")
+    ok("Bu dövrə bitdi" in vt2 and "Növbəti addım" not in vt2, "valideyn: dövrə bitəndə yekun, növbəti addım vədi yox", vt2.replace("\n", " ")[-160:])
+    if SHOT:
+        vp.screenshot(path=SHOT + "/fr_V_bitdi_1280.png", full_page=True)
+    for r in keep:
+        db("""update public.ferdi_progress set phase = %s, result = %s, due_at = %s
+               where student_id = 'dddd0000-0000-0000-0000-00000000e944' and bac = %s""",
+           (r["phase"], r["result"], r["due_at"], r["bac"]))
     vctx.close(); ctx.close()
 
     print("L · Çətin yol (946): ilkin hamısı «Bilmirəm» → ön şərt → ƏKOB, Bərabər kəsr → əsas məşqə qayıdış")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Tapsiriq axini: muellim test teyin edir, sagird onu gorur ve isleyir."""
-import sys, datetime
+import os, sys, datetime
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
 from _qurulum import qrup_yarat, qrup_formu, ana_ekran, sagird_formu
@@ -286,7 +286,10 @@ with sync_playwright() as pw:
     sp.reload(); sp.wait_for_selector(".empty", timeout=8000)
     ok(sp.locator(".test").count() == 0,
        "serbest mesq bagli + tapsiriq yox -> sagirde test qalmir")
-    ok("Tapşırıq yoxdur" in sp.inner_text("#main"), "sagirde sebeb izah olunur")
+    ok("Müəllim tapşırığı yoxdur" in sp.inner_text("#main") and "Müəllim test verəndə burada görünəcək" in sp.inner_text("#main"),
+       "sagirde sebeb izah olunur (UX-10: muellim tapsirigi, vəd yox)")
+    if os.environ.get("SHOT_DIR"):
+        sp.screenshot(path=os.environ["SHOT_DIR"] + "/ux10_sagird_bos.png", full_page=True)
 
     print("F · Fərdi tapşırıq — yalnız bir şagirdə")
     #  ikinci sagird elave edilir ki, "yalniz o gorur" yoxlanila bilsin

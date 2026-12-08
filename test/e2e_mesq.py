@@ -173,7 +173,7 @@ with sync_playwright() as pw:
     sp.goto(STUDENT); sp.wait_for_selector("#btnIn", timeout=15000)
     sp.fill("#code", "MQAYSEL1"); sp.click("#btnIn"); sp.wait_for_selector("#msqBox .mqrow", timeout=20000)
     ok("Natural ədədlər" in sp.inner_text("#msqBox") and "6 sual" in sp.inner_text("#msqBox"), "ev ekranında «Məşq» · 6 sual")
-    ok("Müəllimin tapşırıq verməsini gözlə" not in sp.inner_text("#main") and "Yuxarıdakı məşqi işlə" in sp.inner_text("#main"),
+    ok("Müəllim test verəndə" not in sp.inner_text("#main") and "Yuxarıdakı məşqi işlə" in sp.inner_text("#main"),
        "məşq varkən «tapşırıq yoxdur — gözlə» yazılmır")
     ok(sp.locator("#msqBox .mqrow .ic svg").count() == 1, "kartda ikon var")
     ok(sp.inner_text("#msqH").strip() == "Dərs məşqi" and sp.locator("#msqBox .mqrow .mqtag").count() == 1
