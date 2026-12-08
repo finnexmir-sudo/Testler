@@ -7636,18 +7636,7 @@
         sb.rpc("rpc_attempt_sheet", { p_attempt_id: b.getAttribute("data-att") })
           .then(function (s) {
             box.dataset.done = "1";
-            box.innerHTML = (s.items || []).map(function (q) {
-              return '<div class="shq">' +
-                "<b>" + q.ord + ". " + qt(q.body) + "</b>" + fig(q.media_url) +
-                '<div class="sa">' +
-                  '<span class="' + (q.ok ? "sc" : "sw") + '">Cavabı: ' +
-                    esc(q.chosen) + "</span>" +
-                  (q.ok ? "" : '<span class="sc">Düzü: ' + esc(q.correct) + "</span>") +
-                "</div>" +
-                (!q.ok && q.explanation
-                  ? '<i class="sex">' + qt(q.explanation) + "</i>" : "") +
-              "</div>";
-            }).join("");
+            box.innerHTML = sheetHtml(s);
           })
           .catch(function (e) {
             box.innerHTML = '<div style="padding:10px 16px">' +
@@ -7867,6 +7856,136 @@
       setBusy("btnMqDel", true);
       sb.rpc("rpc_mesq_del", { p_id: d.id }).then(function () { busy = false; nav("#/a/" + d.class_id); })
         .catch(function (e) { busy = false; $("btnMqDel").disabled = false; alert(fail(e)); });
+    });
+  }
+
+  //  Cavab vereqi (rpc_attempt_sheet) - sagird kartinda ve tapsiriq neticelerinde eyni gorunus
+  function sheetHtml(s) {
+    return (s.items || []).map(function (q) {
+      return '<div class="shq">' +
+        "<b>" + q.ord + ". " + qt(q.body) + "</b>" + fig(q.media_url) +
+        '<div class="sa">' +
+          '<span class="' + (q.ok ? "sc" : "sw") + '">Cavabı: ' +
+            esc(q.chosen) + "</span>" +
+          (q.ok ? "" : '<span class="sc">Düzü: ' + esc(q.correct) + "</span>") +
+        "</div>" +
+        (!q.ok && q.explanation
+          ? '<i class="sex">' + qt(q.explanation) + "</i>" : "") +
+      "</div>";
+    }).join("");
+  }
+
+  /*  951 (GPT 08.12, 1-ci bend): TAPSIRIQ NETICELERI - bir yerden.  Evvel tapsiriq setrinde
+      yalniz «N/M bitirib · orta X%» var idi, adi vereqe aparirdi - kim ne aldi, kim islemedi
+      ucun her sagirdin profilini ayrica acmaq lazim idi.  #/ar/<tapsiriq id-leri, vergulle>:
+      hedefli tapsiriqda eyni testin ferdi setirleri birlikde.  Alicilar serverden (yalniz
+      tapsiriq verilenler), netice ILK cehddir (orta da ilk cehddir - 942), islemeyene faiz
+      yazilmir.  Setir acilir - cavab vereqi; cehd bir neçedirse cehdi secmek olur.  */
+  var AR_HAL = { bitirib: "Bitirib", davam: "Başlayıb, bitirməyib", baslamayib: "Hələ başlamayıb", kecib: "Etmədi — vaxt bitdi" };
+  function nthAz(n) { return n + "-" + (frSayAz(n)) + " cəhd"; }
+  function frSayAz(n) {
+    var t = n % 100, b = n % 10;
+    if (t === 20 || t === 50) return "ci";
+    if (t === 40 || t === 60 || t === 90) return "cı";
+    if (t === 70 || t === 80) return "ci";
+    if (t === 30) return "cu";
+    if (t === 10) return "cu";
+    return { 1: "ci", 2: "ci", 3: "cü", 4: "cü", 5: "ci", 6: "cı", 7: "ci", 8: "ci", 9: "cu", 0: "cu" }[b];
+  }
+  function screenAsgResults(ids) {
+    var live = guard();
+    topTitle.textContent = "Tapşırığın nəticələri";
+    show('<div class="card"><div class="skel">Yüklənir…</div></div>');
+    sb.rpc("rpc_assignment_results", { p_ids: ids.split(",") }).then(function (d) {
+      if (!live()) return;
+      drawAsgResults(d || {});
+    }).catch(function (e) {
+      if (!live()) return;
+      show(msg("err", fail(e)) + '<button class="btn wide" id="btnArBack">Geri</button>');
+      on("btnArBack", "click", function () { goBack("#/gs"); });
+    });
+  }
+  function drawAsgResults(d) {
+    var st = d.students || [], n = Number(d.questions) || 0;
+    var tgt = Number(d.targets) || 0, done = Number(d.done) || 0;
+    var nStart = st.filter(function (x) { return x.hal === "davam"; }).length;
+    var many = st.some(function (x) { return Number(x.attempts) > 1; });
+    topTitle.textContent = d.title || "Tapşırıq";
+    bandHead({
+      back: { id: "btnBack", label: "Tapşırıqlar" },
+      eye: (d.class || "") + " · Tapşırığın nəticələri",
+      title: d.title || "Tapşırıq",
+      sub: esc([d.subject, n + " sual", d.group ? "bütün qrup" : (tgt === 1 && st[0] ? "yalnız " + st[0].name : tgt + " şagirdə"),
+                d.closes_at ? "son tarix " + dateAz(d.closes_at) : "", d.open ? "" : "bağlı"].filter(Boolean).join(" · "))
+    });
+    on("btnBack", "click", function () { goBack("#/a/" + d.class_id); });
+    show('<div class="card mqsum" id="arSum">' +
+        '<div><b id="arDone">' + done + " / " + tgt + "</b><span>bitirib</span></div>" +
+        '<div><b id="arStarted">' + nStart + "</b><span>başlayıb, bitirməyib</span></div>" +
+        '<div><b id="arAvg">' + (d.avg != null ? pct(d.avg) + "%" : "—") + "</b><span>orta nəticə</span></div>" +
+      "</div>" +
+      (many ? '<p class="muted arnote">Faiz — şagirdin 1-ci cəhdi (orta da belə hesablanır). Təkrar cəhdlər sətrin içindədir.</p>' : "") +
+      "<h2>Şagirdlər</h2>" +
+      '<div class="card pad0" id="arList">' + (st.length ? st.map(function (x) {
+        var ok = x.hal === "bitirib";
+        var line = ok
+          ? (Number(x.correct) || 0) + " / " + n + " düz · " + dateAz(x.finished_at) +
+            (Number(x.attempts) > 1 ? " · " + Number(x.attempts) + " cəhd, ən yaxşısı " + pct(x.best) + "%" : "")
+          : AR_HAL[x.hal] || "";
+        var who = "<b>" + esc(x.name) + (x.active === false ? ' <span class="arx">(qrupdan çıxıb)</span>' : "") + "</b>";
+        if (!ok) {
+          return '<div class="trow arr" data-hal="' + esc(x.hal) + '"><div class="g">' + who +
+            '<i class="' + (x.hal === "baslamayib" || x.hal === "kecib" ? "ar0" : "") + '">' + esc(line) + "</i></div>" +
+            '<span class="pctv none">—</span></div>';
+        }
+        return '<button class="trow atr arr" data-hal="bitirib" data-att="' + esc(x.attempt_id) + '" data-sid="' + esc(x.id) +
+            '" aria-expanded="false"><div class="g">' + who + "<i>" + esc(line) + "</i></div>" +
+            pctChip(x.percent) + ic("right", "ar") + "</button>" +
+          '<div class="sheet hide" id="arsh-' + esc(x.id) + '"></div>';
+      }).join("") : '<div class="empty"><b>Bu tapşırığın alıcısı yoxdur</b>Qrupda aktiv şagird yoxdur.</div>') + "</div>" +
+      '<div class="spacer"></div>' +
+      '<a class="btn ghost wide" id="arPaper" href="#/t/' + esc(d.test_id) + '">' + ic("doc") + "Testin vərəqinə bax</a>");
+    var list = $("arList");
+    function loadSheet(box, att) {
+      box.querySelector(".arsheet").innerHTML = '<div class="skel" style="padding:12px 16px">Yüklənir…</div>';
+      sb.rpc("rpc_attempt_sheet", { p_attempt_id: att }).then(function (s) {
+        box.querySelector(".arsheet").innerHTML = sheetHtml(s);
+      }).catch(function (e) {
+        box.querySelector(".arsheet").innerHTML = '<div style="padding:10px 16px">' + msg("err", fail(e)) + "</div>";
+      });
+    }
+    if (list) list.addEventListener("click", function (ev) {
+      var c = ev.target.closest ? ev.target.closest("[data-arc]") : null;
+      if (c) {
+        var bx = c.closest(".sheet");
+        Array.prototype.forEach.call(bx.querySelectorAll("[data-arc]"), function (y) {
+          y.classList.toggle("on", y === c); y.setAttribute("aria-pressed", y === c ? "true" : "false");
+        });
+        loadSheet(bx, c.getAttribute("data-arc"));
+        return;
+      }
+      var b = ev.target.closest ? ev.target.closest("button[data-att]") : null;
+      if (!b) return;
+      var sid = b.getAttribute("data-sid");
+      var box = $("arsh-" + sid);
+      if (!box) return;
+      if (!box.classList.contains("hide")) {
+        box.classList.add("hide"); b.classList.remove("open"); b.setAttribute("aria-expanded", "false"); return;
+      }
+      box.classList.remove("hide"); b.classList.add("open"); b.setAttribute("aria-expanded", "true");
+      if (box.dataset.done) return;
+      box.dataset.done = "1";
+      var x = st.filter(function (y) { return y.id === sid; })[0] || {};
+      var all = x.all || [];
+      box.innerHTML = (all.length > 1
+          ? '<div class="arcs" role="group" aria-label="Cəhd">' + all.map(function (a, i) {
+              return '<button class="arc' + (i === 0 ? " on" : "") + '" data-arc="' + esc(a.id) + '" aria-pressed="' + (i === 0) + '">' +
+                nthAz(i + 1) + " · " + pct(a.pct) + "%</button>";
+            }).join("") + "</div>"
+          : "") +
+        '<div class="arsheet"></div>' +
+        '<a class="arstu" href="#/s/' + esc(sid) + "/" + esc(d.class_id) + '">Şagirdin hesabatı ' + ic("right") + "</a>";
+      loadSheet(box, b.getAttribute("data-att"));
     });
   }
 
@@ -8235,8 +8354,9 @@
       var many = solo && a.ids && a.ids.length > 1;
       var tot  = Number(a.targets) || (solo ? 1 : students);
       return '<div class="asg' + (AFRESH && a === items[0] ? " fresh" : "") + '">' +
+        //  951: adi NETICELERE aparir (evvel test vereqine - muellim neticeni orada axtarirdi); vereq neticeler sehifesindedir
         '<div class="l1"><b>' + (YENI && a.test_id
-          ? '<a class="asgt" href="#/t/' + esc(a.test_id) + '">' + esc(a.title) + "</a>" : esc(a.title)) + "</b>" +
+          ? '<a class="asgt" href="#/ar/' + esc(many ? a.ids.join(",") : a.id) + '">' + esc(a.title) + "</a>" : esc(a.title)) + "</b>" +
           (many
             ? '<span class="pill solo" title="' + esc(a.names.join(", ")) + '">' + ic("person") +
               a.ids.length + " şagirdə</span>"
@@ -8260,6 +8380,8 @@
           //  YENI: etmeyenler - adlari sadalayan sehifeye (#/ht), say-siyahi qaydasi
           (YENI && open && done < tot && ASG_CID
             ? ' · <a class="asgn" href="#/ht/' + esc(ASG_CID) + '">etməyənlər →</a>' : "") + "</div>" +
+        (YENI && a.test_id
+          ? '<a class="asgres" href="#/ar/' + esc(many ? a.ids.join(",") : a.id) + '">' + ic("chart") + "Nəticələrə bax" + ic("right") + "</a>" : "") +
       "</div>";
     }).join("") +
     (full
@@ -8325,7 +8447,7 @@
   var ASG_ERR = null;
   var PSEND_T = null;
 
-  function genForClass(g) {
+  function genForClass(g, from) {
     var f = genFilter();
     //  Teze suzgec - kohne secimler yeni qrupa yapismasin
     f.subject = ""; f.topics = []; f.difficulty = []; f.mode = "mixed";
@@ -8339,8 +8461,17 @@
     f.levels = kod ? [kod] : [];
     f.back = g.id;
     f.backName = g.name || "";
+    //  951: verilmis testden - hemin fenn, sinif, fesiller secili
+    if (from) {
+      if (from.subject_slug) f.subject = from.subject_slug;
+      if (from.level_code) f.levels = [from.level_code];
+      f.topics = (from.topics || []).slice();
+    }
     nav("#/gen");
   }
+  //  951: verilmis testin movzusundan YENI test - generator hemin fenn, sinif ve fesillerle acilir;
+  //  yigilan test tapsiriq ekranina SECILMIS qayidir (PICKNEW), kohne tapsiriq ve neticeleri toxunulmur
+  function genFromTest(g, t) { genForClass(g, t); }
 
   /* Teyin edile bilen testler: sinife uygun olanlar */
   function loadPick(g, students) {
@@ -8373,9 +8504,13 @@
       (res[1] || []).forEach(function (a) {
         if (a.class_id !== g.id) elsew[a.test_id] = true;
       });
-      //  "assigned" indi yalniz QRUP teyinatini bildirir; yalniz
-      //  ferdi verilmis test siyahida qalir - basqa sagirde de olar
-      var free = list.filter(function (t) { return !t.assigned; });
+      //  "assigned" yalniz QRUP teyinatini bildirir.  951 (GPT 08.12, 3-cu bend): evvel bu qrupa
+      //  verilmis test siyahidan ATILIRDI - muellim «Funksiya»ni verib yeniden acanda movzunu
+      //  tapmirdi (silinib sandi).  Indi qalir, «Bu qrupa verilib» yazilir, secende neticeler ve
+      //  «bu movzudan yeni test yig» gorunur; ikinci defe eyni testi vermek formasi gizlenir
+      //  (server onsuz da redd edir).  Verilmemisler her bolmede evvel gelir.
+      var free = list.filter(function (t) { return !t.assigned; })
+        .concat(list.filter(function (t) { return !!t.assigned; }));
       //  "sehvler uzerinde is" sexsi testdir - oz qrupundan basqa yerde
       //  teklif olunmur (yanlis istifadenin qarsisi)
       free = free.filter(function (t) {
@@ -8501,26 +8636,57 @@
         bits.push((Number(t.questions) || 0) + " sual");
         if (t.time_limit_sec) bits.push("⏱ " + Math.round(t.time_limit_sec / 60) + " dəq");
         if (!t.is_free) bits.push("abunə");
-        if (elsew[t.id]) bits.push("başqa qrupa da verilib");
+        if (elsew[t.id] && !t.assigned) bits.push("başqa qrupa da verilib");
+        if (!t.assigned && Number(t.assigned_n) > 0) bits.push(Number(t.assigned_n) + " şagirdə verilib");
         return bits.join(" · ");
       }
-      function listHtml(rows, hideSub, cur) {
-        if (!rows.length) return '<p class="muted tnone">Uyğun test yoxdur.</p>';
+      /*  951 (GPT 08.12, 2-ci bend): 7-ci sinif qrupunda uygun testlerden sonra basqa sinfin oz
+          testleri ve 1-6-ci siniflerin uzun siyahisi ACIQ gelirdi.  Indi ilk gorunus qrupun
+          sinfidir (hazir + oz testleri bu sinifden); «Öz testləriniz — digər siniflər» ve «Digər
+          siniflər» baglı bolmedir, basanda acilir.  Axtaris butun bolmelere baxir (tapilan
+          bolme ozu acilir).  Secili test baglı bolmededirse (teze yigilan) - o bolme acilir.  */
+      function split4(rows) {
         var g3 = split3(rows);
-        return GRPL.map(function (x) {
-          var l = g3[x[0]];
+        return {
+          here: g3.here,
+          ownHere: g3.own.filter(function (t) { return !gl || !t.level || String(t.level) === gl; }),
+          ownOther: g3.own.filter(function (t) { return gl && t.level && String(t.level) !== gl; }),
+          lower: g3.lower
+        };
+      }
+      var SECL = [["here", gl ? "Hazır testlər · " + gl : "Hazır testlər", false],
+                  ["ownHere", gl ? "Öz testləriniz · " + gl : "Öz testləriniz", false],
+                  ["ownOther", "Öz testləriniz — digər siniflər", true],
+                  ["lower", "Digər siniflər", true]];
+      var SOPEN = {};
+      function rowHtml(t, hideSub, cur) {
+        //  193: oz testinde vereq kecidi - orada adi deyismek / silmek olur
+        return '<div class="trw' + (t.assigned ? " given" : "") + '">' +
+          '<button type="button" class="trow' + (t.id === cur ? " on" : "") +
+          '" data-t="' + esc(t.id) + '">' + ic("check") +
+          "<span><b>" + esc(String(t.title || "")) + "</b><small>" +
+          (t.assigned ? '<em class="tvb">Bu qrupa verilib</em>' : "") +
+          esc(metaOf(t, hideSub)) + "</small></span></button>" +
+          (t.mine ? '<a class="tgo" href="#/t/' + esc(t.id) + '" title="Vərəqi aç — adı dəyiş, sil">' +
+                      ic("pen") + "</a>" : "") +
+        "</div>";
+      }
+      function listHtml(rows, hideSub, cur, q) {
+        if (!rows.length) return '<p class="muted tnone">' + (q ? "Bütün siniflərdə axtarıldı — uyğun test yoxdur." : "Uyğun test yoxdur.") + "</p>";
+        var g4 = split4(rows);
+        //  qrupun sinfinde hec ne yoxdursa - baglı bolme yoxdur, hamisi acıq
+        var noHere = !g4.here.length && !g4.ownHere.length;
+        return SECL.map(function (x) {
+          var l = g4[x[0]];
           if (!l.length) return "";
-          return '<div class="tgh">' + esc(x[1]) + "</div>" + l.map(function (t) {
-            //  193: oz testinde vereq kecidi - orada adi deyismek / silmek olur
-            return '<div class="trw">' +
-              '<button type="button" class="trow' + (t.id === cur ? " on" : "") +
-              '" data-t="' + esc(t.id) + '">' + ic("check") +
-              "<span><b>" + esc(String(t.title || "")) + "</b><small>" +
-              esc(metaOf(t, hideSub)) + "</small></span></button>" +
-              (t.mine ? '<a class="tgo" href="#/t/' + esc(t.id) + '" title="Vərəqi aç — adı dəyiş, sil">' +
-                          ic("pen") + "</a>" : "") +
-            "</div>";
-          }).join("");
+          var has = l.some(function (t) { return t.id === cur; });
+          var open = !x[2] || noHere || !!q || SOPEN[x[0]] || has;
+          if (!x[2] || noHere) {
+            return '<div class="tgh">' + esc(x[1]) + "</div>" + l.map(function (t) { return rowHtml(t, hideSub, cur); }).join("");
+          }
+          return '<button type="button" class="tsec' + (open ? " open" : "") + '" data-sec="' + x[0] + '" aria-expanded="' + open + '">' +
+              "<span>" + esc(x[1]) + ' <i class="tsn">' + l.length + "</i></span>" + ic("right", "ar") + "</button>" +
+            (open ? l.map(function (t) { return rowHtml(t, hideSub, cur); }).join("") : "");
         }).join("");
       }
       var PSUB = "";
@@ -8535,10 +8701,13 @@
             }).join("") + "</div>"
           : "") +
         (free.length > 6
-          ? '<input id="aQ" class="stuq" placeholder="Test axtar…" autocomplete="off">'
+          ? '<input id="aQ" class="stuq" placeholder="Test axtar — bütün siniflərdə" autocomplete="off">'
           : "") +
         '<select id="aTest" class="hide">' + optsHtml(free) + "</select>" +
-        '<div class="tlist' + (free.length > 7 ? " scroll" : "") + '" id="aList"></div>' +
+        '<div class="tlist" id="aList"></div>' +
+        //  951: secilmis test bu qrupa artiq verilibse - forma yerine veziyyet + iki hereket
+        '<div id="aGiven" class="agiven hide"></div>' +
+        '<div id="aForm">' +
         //  Kime: butun qrup (kohne davranis) ve ya tek sagird
         (students.length
           ? '<label for="aWho">Kimə</label>' +
@@ -8563,24 +8732,44 @@
           "tapşırıq siz götürənə qədər açıq qalır" +
           (students.length ? "; tək şagird seçsəniz onu yalnız o görəcək." : ".") + "</p>" +
         '<div id="aErr"></div>' +
-        '<button class="btn go" id="btnAsg">' + ic("plus") + asgBtnLabel() + "</button>";
+        '<button class="btn go" id="btnAsg">' + ic("plus") + asgBtnLabel() + "</button>" +
+        "</div>";
+      function byId(id) { return free.filter(function (t) { return t.id === id; })[0] || null; }
+      //  secilmis testin veziyyeti: verilibse forma gizlenir, neticeler + yeni test gorunur
+      function pickState() {
+        var t = byId(($("aTest") || {}).value), gv = $("aGiven"), fm = $("aForm");
+        if (!gv || !fm) return;
+        if (!t || !t.assigned) { gv.classList.add("hide"); fm.classList.remove("hide"); return; }
+        gv.innerHTML = '<p><b>Bu test bu qrupa artıq verilib.</b> Nəticələr qalır; eyni testi ikinci dəfə vermək olmur — ' +
+            "təkrar üçün bu mövzudan yeni test yığın.</p>" +
+          '<div class="agbtn"><a class="btn" id="aGivenRes" href="#/ar/' + esc(t.assigned) + '">' + ic("chart") + "Nəticələrə bax</a>" +
+          '<button type="button" class="btn go" id="aGivenGen">' + ic("gen") + "Bu mövzudan yeni test yığ</button></div>";
+        gv.classList.remove("hide"); fm.classList.add("hide");
+        on("aGivenGen", "click", function () { genFromTest(g, t); });
+      }
       function pickMark() {
         var sel = $("aTest"), box2 = $("aList");
         if (!sel || !box2) return;
         Array.prototype.forEach.call(box2.querySelectorAll(".trow"), function (r) {
           r.classList.toggle("on", r.getAttribute("data-t") === sel.value);
         });
+        pickState();
       }
       function pickRedraw(first) {
         var sel = $("aTest"), box2 = $("aList");
         if (!sel || !box2) return;
         var q = (($("aQ") || {}).value || "").trim().toLowerCase();
         var rows = rowsOf(PSUB, q);
-        //  secili test suzgecden kenarda qalibsa - siyahinin ilkini sec
+        //  secili test suzgecden kenarda qalibsa - ACIQ bolmenin ilk VERILMEMIS testini sec
         if (!rows.filter(function (t) { return t.id === sel.value; }).length) {
-          sel.value = rows.length ? rows[0].id : "";
+          var g4 = split4(rows), vis = q || (!g4.here.length && !g4.ownHere.length) ? rows : g4.here.concat(g4.ownHere);
+          var fr = vis.filter(function (t) { return !t.assigned; })[0] || vis[0] || null;
+          sel.value = fr ? fr.id : "";
         }
-        box2.innerHTML = listHtml(rows, !!PSUB || subsAll.length < 2, sel.value);
+        box2.innerHTML = listHtml(rows, !!PSUB || subsAll.length < 2, sel.value, q);
+        //  951: qutu yalniz GORUNEN setir coxdursa surusur - baglı bolmeler qısa siyahida gizlenmesin
+        box2.classList.toggle("scroll", box2.querySelectorAll(".trow").length > 7);
+        pickState();
         var onr = box2.querySelector(".trow.on");
         if (onr && first && box2.classList.contains("scroll") && onr.scrollIntoView) {
           onr.scrollIntoView({ block: "nearest" });
@@ -8590,6 +8779,16 @@
       pickRedraw(true);
       on("aQ", "input", function () { pickRedraw(false); });
       on("aList", "click", function (ev) {
+        var sc = ev.target.closest("[data-sec]");
+        if (sc) {
+          var k = sc.getAttribute("data-sec"), opn = !(sc.getAttribute("aria-expanded") === "true");
+          SOPEN[k] = opn; pickRedraw(false);
+          //  acilan bolme gorunsun: surusen qutuda basligi yuxariya getir
+          var nb = $("aList"), ns = nb && nb.querySelector('[data-sec="' + k + '"]');
+          if (opn && ns && nb.classList.contains("scroll")) nb.scrollTop = ns.offsetTop - nb.offsetTop;
+          if (ns && ns.focus) ns.focus();
+          return;
+        }
         var r = ev.target.closest("[data-t]");
         if (!r || !$("aTest")) return;
         $("aTest").value = r.getAttribute("data-t");
@@ -13497,7 +13696,7 @@
   function routeTitle(h) {
     var k = (h || "#/").replace(/^#/, "").split("/").filter(Boolean)[0] || "";
     return { g: "Qrup", gs: "Qruplar", r: "Hesabat", a: "Tapşırıqlar", mq: "Dərs məşqi", b: "Suallar", gen: "Test yığ", nt: "Nəticələr", sus: "Test işləməyənlər", zm: "Zəif şagirdlər",
-             t: "Vərəq", pk: "Dərs paketi", adm: "İdarəetmə", me: "Profil", n: "Bildirişlər", bize: "Bizə yazın",
+             t: "Vərəq", ar: "Nəticələr", pk: "Dərs paketi", adm: "İdarəetmə", me: "Profil", n: "Bildirişlər", bize: "Bizə yazın",
              q: "Sual", s: "Şagird", p: "Paket", demo: "Nümunə" }[k] || "Əsas səhifə";
   }
   function goBack(fallback) {
@@ -13690,7 +13889,7 @@
       PREV_HASH = CUR_HASH; CUR_HASH = location.hash || "#/";
     }
     //  qrup, hesabat, tapsiriq ekranlari da «Qruplar» bendinin altindadir
-    bnavShow({ gs: "gs", g: "gs", r: "gs", a: "gs", s: "gs", nt: "gs", sus: "gs", zm: "gs", ht: "gs", mq: "gs", b: "b", gen: "gen", p: "p", me: "me" }[m[0]] || "");
+    bnavShow({ gs: "gs", g: "gs", r: "gs", a: "gs", s: "gs", nt: "gs", sus: "gs", zm: "gs", ht: "gs", mq: "gs", ar: "gs", b: "b", gen: "gen", p: "p", me: "me" }[m[0]] || "");
     if (m[0] === "nt") return YENI ? screenResults() : nav("#/");
     if (m[0] === "sus") return YENI ? screenSilent() : nav("#/");
     if (m[0] === "ht" && m[1]) return YENI ? screenUndone(m[1], m[2]) : nav("#/g/" + m[1]);
@@ -13701,6 +13900,8 @@
     //  936: ders mesqi - vermek (#/a/<qrup>/m) ve hesabat (#/mq/<mesq>)
     if (m[0] === "a" && m[1] && m[2] === "m") return screenMesqGive(m[1], m[3]);
     if (m[0] === "mq" && m[1]) return screenMesqReport(m[1]);
+    //  951: tapsiriq neticeleri (#/ar/<tapsiriq id-leri vergulle>)
+    if (m[0] === "ar" && m[1]) return screenAsgResults(m[1]);
     if (m[0] === "a" && m[1]) return screenAssign(m[1], m[2]);
     if (m[0] === "b") return screenBank();
     if (m[0] === "gen") return screenGen();

@@ -3620,3 +3620,35 @@ body.bnav-on .afoot.mini{display:none}
 .pill.hal.edilib{background:var(--ok-tint, #e7f6ef);color:var(--ok, #067647);border-color:transparent}
 .hal.gecikib{color:var(--err, #b42318);font-weight:600}
 .sxr .trep{font-size:12px;color:var(--fg-3);text-decoration:none;white-space:nowrap}
+
+/* 951: tapsiriq neticeleri - setirde «Neticelere bax», ekranda alicilar ve cehd secimi */
+.asg .asgres{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:2px;
+  color:var(--brand);font-weight:620;font-size:13.5px;text-decoration:none}
+.asg .asgres svg{width:16px;height:16px}
+.asg .asgres:hover{text-decoration:underline}
+.arnote{margin:8px 2px 0;font-size:12.5px}
+.arr .g i.ar0{color:var(--warn)}
+.pctv.none{color:var(--fg-3)}
+.arcs{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 2px}
+.arc{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);
+  font:inherit;font-size:13px;color:var(--fg-2);cursor:pointer}
+.arc.on{border-color:var(--brand);color:var(--brand);font-weight:620}
+.arstu{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 16px;color:var(--brand);
+  font-weight:600;font-size:13.5px;text-decoration:none;border-top:1px dashed var(--n-150)}
+.arstu svg{width:16px;height:16px}
+.arr .g b .arx{display:inline;font-weight:400;font-size:12.5px;color:var(--fg-3)}
+/* 951: Test ver secimi - verilmis test ve baglı bolmeler */
+.tlist .tvb{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:var(--brand-tint);
+  color:var(--brand);font-style:normal;font-weight:620;font-size:11.5px}
+.trw.given .trow b{color:var(--fg-2)}
+.tsec{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 14px;
+  border:0;border-top:1px solid var(--n-150);background:var(--n-25);font:inherit;font-size:13.5px;font-weight:600;
+  color:var(--fg);cursor:pointer;text-align:left}
+.tsec .tsn{font-style:normal;font-weight:500;color:var(--fg-3);margin-left:4px}
+.tsec .ar{width:16px;height:16px;color:var(--n-400);transition:transform .15s}
+.tsec.open .ar{transform:rotate(90deg)}
+.agiven{margin:12px 0 4px;padding:12px 14px;border:1px solid var(--n-200);border-radius:12px;background:var(--n-25)}
+.agiven p{margin:0 0 10px;font-size:13.5px}
+.agbtn{display:flex;gap:8px;flex-wrap:wrap}
+.agbtn .btn{flex:1 1 200px}
+.agbtn .btn{min-height:44px}
