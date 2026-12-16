@@ -218,3 +218,24 @@ Mənbə: ortaq fayl, GPT 08.12-nin iki qeydi (birinci: 4 bənd; ikinci: UX-05…
 **Smoke:** 3 köhnə xəta (`smoke_plani`, `smoke_bize_yaz`, `smoke_numune`) 951-siz şablonda da eynidir — bu işə aid deyil.
 **E2E:** vərəqdə qrup artıq özü seçilmədiyi üçün (UX-06) `e2e_gen`, `e2e_testsil`, `e2e_vaxt` qrupu açıq seçir; `e2e_gen` qrupsuz «Testi ver» xətasını da yoxlayır.
 **Canlıda (08.12):** Sahib 951 + 952 işlətdi, `canli_yoxla` 951/952 = true; sayt v928 (main 6598ad6). Sıra belə idi: əvvəl Sahib SQL Editor-da `db/951_tapsiriq_neticeleri.sql` (sonda `hazir_951 = t`), sonra `db/952_deqiq_bolgu.sql` (`hazir_952 = t`), sonra `canli_yoxla` (951, 952 sətirləri `t`), sonra sayt (v=N). 951/952 olmadan yeni sayt «Nəticələrə bax» və «Dəqiq say»da xəta verər — sıra vacibdir.
+
+## GPT 10.12 — bütöv istifadə rahatlığı yoxlaması (db/953)
+
+Mənbə: ortaq fayl, GPT 10.12 (üç qeyd: test vermə yolu, şagird nəticəsində düzgün variant, bütöv yoxlama). Tam hesabat: `ortaq-qeyd/butov-yoxlama-kod-1012.md`.
+
+| ID | Nə dəyişdi | Necə yoxlandı | Canlıda? |
+|---|---|---|---|
+| K-01 | **Vərəqdə müddət seçiləndə qrup, Kimə, son tarix, cəhd itirdi.** Kök səbəb: seçim vərəqi bütöv yenidən çəkirdi (`screenPaper`). İndi «Test müddəti» göndərmə blokundadır (Son tarix, Cəhd sayı yanında), yerində saxlanır, vərəq yenidən çəkilmir. «Digər əməliyyatlar»da forma varsa təkrarlanmır. | `e2e_vaxt` (GPT ssenarisi: qrup + tarix + 3 cəhd → 5 dəq → hamısı qalır → verilir, bazada son tarix və 3 cəhd), `e2e_ux1012` M1 | yox |
+| K-02 | **«Adı dəyiş», «Yenidən yığ» da formanı sıfırlayırdı** (yeni tapıntı). Qaralama (`PDRAFT`) yenidən çəkiləndə bərpa olunur. | `e2e_ux1012` M1 | yox |
+| K-03 | Son tarix / müddət / cəhd fərqi bir sətirdə izah olunur; dar ekranda Cəhd + Müddət yan-yana. | ekran şəkli 390 + 1280 | yox |
+| K-04 | **Qrupun içindən ümumi menyu «Test yığ»** artıq boş açılmır: menyu basılan anda ekran qrupa aiddirsə (#/g, #/a, #/r, #/s) qrupun sinfi + alıcı həmin qrup; başqa ekrandan — neytral, köhnə qrup daşınmır. | `e2e_ux1012` M3 | yox |
+| K-05 | **Şagird Xülasəsində «Son nəticələr»** sətri düymədir — həmin cəhdin cavab vərəqi yerində açılır/bağlanır. | `e2e_ux1012` M4 | yox |
+| K-06 | **Şagird nəticəsində düzgün variant (db/953).** Kök səbəb: `rpc_submit_attempt` / `rpc_test_result` açarı qəsdən qaytarmırdı (qayda 1). İndi `right` yalnız cəhd qalmayanda (və ya tapşırıqsız sərbəst testdə); cəhd qalanda «cəhdlərin bitəndə görünəcək». Ekranda üç sətir: «Sənin cavabın» (qırmızı/yaşıl), «Düzgün variant» (yaşıl), «İzah»; buraxılmışda «Cavab verməmisən». Variant ID ilə — qarışdırma pozmur. Bal dəyişmir. | `smoke_duzgun_variant` 1–5, `e2e_student`, `e2e_kesr`, ekran şəkli | yox |
+| K-07 | **Hazır testin vərəqi «Bu test sizin deyil» verirdi** (nəticələrdən keçid; yeni tapıntı). `rpc_test_preview` hazır testi oxumaq üçün açır — müəllimin qrupuna verilibsə və ya abunə varsa; ad / müddət / yenidən yığ / sil yalnız öz testində. | `smoke_duzgun_variant` 6a/6b, `e2e_ux1012` M6 | yox |
+| K-08 | Nəticələrdə «Suallar və bütün variantlar» yuxarıda (əvvəl ən aşağıda «Testin vərəqinə bax»), vərəq suallar açıq gəlir. | `e2e_tapsiriq_netice`, `e2e_ux1012` M6 | yox |
+| K-09 | Adsız sahələr: qrup sinfi, bank axtarışı/fənn/sinif, sual variantları, «Bizə yaz» mətni (3 kabinet) — `aria-label`. | `test/audit_ui.py`: 0 adsız sahə | yox |
+| K-10 | Form sahələri və əsas düymələr 40 → 44 px (`assets/base.css`, üç kabinet); vərəq formasının seçimləri 44 px. | audit + tam e2e 51/51 | yox |
+| K-11 | «Test ver» ekranında son tarix brauzerin «mm/dd/yyyy» yazısı idi — vərəqdəki kimi sözlə. | `e2e_ux1012` M7 | yox |
+
+**Açıq qalanlar:** kiçik düymələr (.btn.sm 32 px: Geri, Çıxış, Bizə yazın, Kopyala, Variant əlavə et), çiplər 30 px, zəng ikonu 31 px, mətn düymələri «Səhv bildir» / «Sualda səhv var?», şagird testində sual nömrələri 36 px və «Əmin deyiləm» 34 px — dizayn qərarı istəyir; telefonda «Yeni sual» açıq ikən alt menyuda «İcmal» seçili görünür. Yoxlanmayıb: real telefon, ekran oxuyucu, kontrast ölçümü, çap/PDF real faylı, şəbəkə kəsilməsi.
+**Canlıya:** əvvəl Sahib `db/953_duzgun_variant.sql` (sonda `hazir_953 = t`), `canli_yoxla` 953 sətri `t`, sonra sayt. 953-süz yeni sayt köhnə görünüşə düşür (düzgün variant sətri çıxmır, hazır testin vərəqi açılmır) — xəta vermir.

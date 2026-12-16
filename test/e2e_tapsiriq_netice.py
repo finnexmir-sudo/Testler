@@ -194,7 +194,10 @@ with sync_playwright() as pw:
         ok(pg.evaluate("location.hash") == "#/a/" + G, "«Geri» düyməsi Tapşırıqlara", pg.evaluate("location.hash"))
         pg.goto(PANEL + "#/ar/" + A1); pg.wait_for_selector("#arPaper", timeout=15000)
         pg.click("#arPaper"); pg.wait_for_timeout(1500)
-        ok(pg.evaluate("location.hash") == "#/t/" + T1, "«Testin vərəqinə bax» vərəqi açır")
+        ok(pg.evaluate("location.hash") == "#/t/" + T1, "«Suallar və bütün variantlar» vərəqi açır")
+        #  GPT 10.12: keçid yuxarıdadır (Şagirdlər başlığından əvvəl), vərəqdə suallar açıq gəlir
+        ok(pg.evaluate("document.getElementById('qFold') && document.getElementById('qFold').open") is True,
+           "vərəqdə suallar açıq gəlir")
         pg.go_back(); pg.wait_for_selector("#arList", timeout=15000)
         ok(pg.evaluate("location.hash") == "#/ar/" + A1, "vərəqdən brauzer geri -> nəticələr")
 

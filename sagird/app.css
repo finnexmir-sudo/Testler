@@ -610,3 +610,12 @@ details.fbd summary .fbdot::before{content:"";width:6px;height:6px;border-radius
 .fr-bo{font-size:14.5px;padding:4px 0;color:var(--fg-2)}
 .fr-bo.duz{color:var(--ok);font-weight:600}
 .fr-bo.sehv{color:var(--err)}
+/* 953: neticede «Sənin cavabın» / «Düzgün variant» / «İzah» - ayri setirler, reng + metn etiketi */
+.ansl{display:flex;flex-direction:column;gap:1px;margin:8px 0 0;padding:6px 10px;border-radius:8px;border-left:3px solid var(--n-200,#d0d5dd);background:var(--n-50,#f9fafb)}
+.ansl .ansk{font-size:12px;font-weight:650;letter-spacing:.02em;color:var(--fg-3)}
+.ansl .ansv{font-size:14.5px;color:var(--fg);line-height:1.4}
+.ansl.an{border-left-color:var(--err);background:var(--err-tint)}.ansl.an .ansk{color:#912018}
+.ansl.ay,.ansl.ar{border-left-color:var(--ok);background:var(--ok-tint)}.ansl.ay .ansk,.ansl.ar .ansk{color:#05603a}
+.ansl.ah .ansv{color:var(--fg-2);font-size:13.5px}
+.ansl.ae{border-left-color:transparent;background:transparent;padding-left:0}
+.ansl.ae .ansv{color:var(--fg-2);font-size:14px}

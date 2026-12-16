@@ -781,7 +781,7 @@
           return '<button type="button" class="chip' + (i === 0 ? " on" : "") +
             '" data-k="' + k[0] + '">' + k[1] + "</button>";
         }).join("") + "</div>" +
-      '<textarea id="' + id + 'T" rows="4" maxlength="2000" ' +
+      '<textarea id="' + id + 'T" rows="4" maxlength="2000" aria-label="Mesajınız" ' +
         'placeholder="Nə təklif edirsiniz, nə işləmir, nə maraqlıdır? Konkret yazın — belə daha tez kömək edə bilirik."></textarea>' +
       '<div class="fbrow"><span class="fbn" id="' + id + 'N">0 / 2000</span>' +
         '<button class="btn go" id="' + id + 'Go">Göndər</button></div>' +
@@ -2099,7 +2099,7 @@
         '<label for="gname">Qrup adı</label>' +
         '<div class="fieldrow">' +
           '<div><input id="gname" placeholder="məsələn: Cümə qrupu"></div>' +
-          '<div style="flex:0 0 148px"><select id="glevel">' +
+          '<div style="flex:0 0 148px"><select id="glevel" aria-label="Qrupun sinfi">' +
             '<option value="">Sinif seçilməyib</option>' +
           "</select></div>" +
         "</div>" +
@@ -7064,9 +7064,12 @@
             ? '<a class="gkm" href="#" id="vdTar">' + (at.length > 3 ? "Hamısına bax" : "Tarixçə") + " " + ic("right") + "</a>" : "") +
           (at.length
             ? '<div class="sxtab sn3"><div class="sxr sxh"><span>Test</span><span>Tarix</span><span>Nəticə</span></div>' +
+              //  GPT 10.12: setir passiv idi (basanda hec ne olmurdu) - indi bir toxunusla hemin cehdin cavablari acilir
               at.slice(0, 3).map(function (a) {
-                return '<div class="sxr"><span class="sxq"><b>' + esc(a.test) + "</b><i><em>" + dateAz(a.at) + " · </em>" +
-                  a.score + " / " + a.max + " düz</i></span><span class=\"sxd\">" + dateAz(a.at) + "</span><span>" + pctChip(a.percent) + "</span></div>";
+                return '<button type="button" class="sxr sxa" data-son="' + esc(a.id) + '" aria-expanded="false" aria-controls="son-' + esc(a.id) + '">' +
+                  '<span class="sxq"><b>' + esc(a.test) + "</b><i><em>" + dateAz(a.at) + " · </em>" +
+                  a.score + " / " + a.max + " düz · cavablar</i></span><span class=\"sxd\">" + dateAz(a.at) + "</span><span>" + pctChip(a.percent) + "</span></button>" +
+                  '<div class="sheet hide sxsheet" id="son-' + esc(a.id) + '"></div>';
               }).join("") + "</div>"
             : '<p class="muted gkp">Hələ test işləməyib.</p>') + "</section>";
         //  Gozleyen / Valideyn / Giris kodlari - acilan setirler (maket: «Gözləyən tapşırıqlar · 1 ›»)
@@ -7647,6 +7650,24 @@
       on("btnFix", "click", function () { runFix("btnFix", "fixMsg", "Bu səhvlərdən təkrar testi yığ"); });
       on("vdF", "click", function () { runFix("vdF", "vdFMsg", "Təkrar test ver"); });
 
+      //  GPT 10.12: Xulase «Son nəticələr» - setre basanda hemin cehdin cavab vereqi yerinde acilir
+      var son = $("stuSon");
+      if (son) son.addEventListener("click", function (ev) {
+        var b = ev.target.closest ? ev.target.closest("[data-son]") : null;
+        if (!b) return;
+        var id = b.getAttribute("data-son"), box = $("son-" + id);
+        if (!box) return;
+        if (!box.classList.contains("hide")) {
+          box.classList.add("hide"); b.setAttribute("aria-expanded", "false"); return;
+        }
+        box.classList.remove("hide"); b.setAttribute("aria-expanded", "true");
+        if (box.dataset.done) return;
+        box.innerHTML = '<div class="skel" style="padding:12px 16px">Yüklənir…</div>';
+        sb.rpc("rpc_attempt_sheet", { p_attempt_id: id })
+          .then(function (s2) { box.dataset.done = "1"; box.innerHTML = sheetHtml(s2); })
+          .catch(function (e) { box.innerHTML = '<div style="padding:10px 16px">' + msg("err", fail(e)) + "</div>"; });
+      });
+
       //  Cavab vereqi: setre klik - acilir/baglanir, ilk aciliska yuklenir
       var atl = $("atList");
       if (atl) atl.addEventListener("click", function (ev) {
@@ -7952,6 +7973,9 @@
         '<div><b id="arAvg">' + (d.avg != null ? pct(d.avg) + "%" : "—") + "</b><span>orta nəticə</span></div>" +
       "</div>" +
       (many ? '<p class="muted arnote">Faiz — şagirdin 1-ci cəhdi (orta da belə hesablanır). Təkrar cəhdlər sətrin içindədir.</p>' : "") +
+      //  GPT 10.12: «Testin vərəqinə bax» sehifenin EN ASAGISINDA idi - muellim butun variantlari ve izahlari
+      //  tapa bilmirdi.  Indi yuxarida, adi ile; vereq suallar ACIQ acilir.
+      '<a class="btn ghost wide arq" id="arPaper" href="#/t/' + esc(d.test_id) + '">' + ic("doc") + "Suallar və bütün variantlar</a>" +
       "<h2>Şagirdlər</h2>" +
       '<div class="card pad0" id="arList">' + (st.length ? st.map(function (x) {
         var ok = x.hal === "bitirib";
@@ -7969,9 +7993,8 @@
             '" aria-expanded="false"><div class="g">' + who + "<i>" + esc(line) + "</i></div>" +
             pctChip(x.percent) + ic("right", "ar") + "</button>" +
           '<div class="sheet hide" id="arsh-' + esc(x.id) + '"></div>';
-      }).join("") : '<div class="empty"><b>Bu tapşırığın alıcısı yoxdur</b>Qrupda aktiv şagird yoxdur.</div>') + "</div>" +
-      '<div class="spacer"></div>' +
-      '<a class="btn ghost wide" id="arPaper" href="#/t/' + esc(d.test_id) + '">' + ic("doc") + "Testin vərəqinə bax</a>");
+      }).join("") : '<div class="empty"><b>Bu tapşırığın alıcısı yoxdur</b>Qrupda aktiv şagird yoxdur.</div>') + "</div>");
+    on("arPaper", "click", function () { PQOPEN = d.test_id; });
     var list = $("arList");
     function loadSheet(box, att) {
       box.querySelector(".arsheet").innerHTML = '<div class="skel" style="padding:12px 16px">Yüklənir…</div>';
@@ -8460,6 +8483,7 @@
       gondere bilmedi (a44785271), biri WhatsApp-da sorusdu (ISRA).
       Nisan bir defelikdir: veraq cizilen kimi silinir.  */
   var MADE = "";
+  var PQOPEN = "";   //  GPT 10.12: neticeden «Suallar və bütün variantlar» - vereqde suallar acıq gelsin (bir defelik)
   /*  Tapsiriq verilenden SONRA bir defelik tesdiq.  Evvel ekran sadece
       yenilenirdi: muellim «verilib» setrini gorurdu, amma testin
       SAGIRDE NECE CATDIGI hec yerde yazilmirdi.  Qizbest muellime uc
@@ -8473,6 +8497,39 @@
       teyin ede bilmedim»).  Indi sebeb vereqde yazilir.  */
   var ASG_ERR = null;
   var PSEND_T = null;
+  /*  GPT 10.12: vereq yeniden cizilende (adi deyis, yeniden yig) doldurulmus gonderme formasi
+      itmesin - qrup, Kimə, secilmis sagirdler, son tarix, cehd sayi.  Bir defelikdir, eyni test ucun.  */
+  var PDRAFT = null;
+  function paperDraft(tid) {
+    if (!$("pCls")) return null;
+    return { test: tid, cls: $("pCls").value || "", who: ($("pWho") || {}).value || "",
+      many: Array.prototype.filter.call(document.querySelectorAll("#pWhoMany input"), function (c) { return c.checked; })
+              .map(function (c) { return c.value; }),
+      date: ($("pDate") || {}).value || "", tries: ($("pTry") || {}).value || "" };
+  }
+
+  /*  GPT 10.12: qrupun ICINDEN ümumi menyunun «Test yığ»-i bos sinif ve «Heç kimə» ile acilirdi -
+      sinfi ve qrupu yeniden secmek lazim idi.  Qayda: menyu «Test yığ»-i basilan anda ekran QRUPA aiddirse
+      (#/g, #/a, #/r, #/s/<sagird>/<qrup>) generator hemin qrupun sinfi ve alicisi ile acilir (UX-05 yolu ile eyni);
+      basqa ekrandan - kohne qayda, kohne qrup dasinmir.  Alici generatorda gorunur ve deyisdirile biler.  */
+  function genGroupFromHash(h) {
+    var m = String(h || "").match(/^#\/(?:g|a|r)\/([0-9a-f-]{36})/) || String(h || "").match(/^#\/s\/[^/]+\/([0-9a-f-]{36})/);
+    return m ? m[1] : "";
+  }
+  function genFromGroup(gid) {
+    return Promise.all([
+      sb.select("classes", { select: "id,name,level_id", eq: { id: gid, account_id: ACC.id } }),
+      loadLevels().catch(function () {})
+    ]).then(function (rr) {
+      var g = (rr[0] || [])[0];
+      if (!g) { nav("#/gen"); return; }
+      var f = genFilter(), kod = levelCode(g.level_id);
+      f.levels = kod ? [kod] : []; f.topics = []; f.remNames = []; f.difficulty = []; f.mode = "mixed";
+      f.cls = ""; f.title = ""; f.asg = ""; f.asgStu = ""; f.asgStus = []; f.back = ""; f.backName = "";
+      GEN_ENTRY = { id: g.id, name: g.name || "" };
+      nav("#/gen");
+    }).catch(function () { nav("#/gen"); });
+  }
 
   function genForClass(g, from) {
     var f = genFilter();
@@ -8746,8 +8803,10 @@
               }).join("") + "</select>"
           : "") +
         '<div class="fieldrow">' +
+          //  GPT 10.12 audit: burada brauzerin «mm/dd/yyyy» yazisi gorunurdu - vereqdeki kimi sozle yazilir
           '<div><label for="aDate">Son tarix</label>' +
-            '<input type="date" id="aDate"></div>' +
+            '<div class="dfld"><span id="aDateTxt">Seçilməyib — açıq qalır</span>' + ic("cal") +
+            '<input type="date" id="aDate" aria-describedby="aDateTxt"></div></div>' +
           '<div style="flex:0 0 148px"><label for="aTry">Cəhd sayı</label>' +
             '<select id="aTry"><option value="1">1 cəhd</option>' +
               '<option value="2">2 cəhd</option><option value="3">3 cəhd</option>' +
@@ -8842,6 +8901,15 @@
         }
       }
       on("btnAsg", "click", function () { doAssign(g); });
+      //  GPT 10.12 audit: son tarix sozle (vereqdeki pDate ile eyni)
+      var aDateShow = function () {
+        var el = $("aDateTxt"), v = ($("aDate") || {}).value;
+        if (el) el.textContent = v ? dateLongAz(v) : "Seçilməyib — açıq qalır";
+      };
+      aDateShow();
+      on("aDate", "input", aDateShow);
+      on("aDate", "change", aDateShow);
+      on("aDate", "click", function () { try { if ($("aDate").showPicker) $("aDate").showPicker(); } catch (e2) {} });
     }).catch(function (e) {
       if (!live()) return;
       var box = $("pick");
@@ -11737,11 +11805,13 @@
     ]).then(function (res) {
       if (!live()) return;
       var fresh = MADE === id; MADE = "";
+      var qopen = PQOPEN === id; PQOPEN = "";
       //  26.10: Test yigdan gelen alici (bir defelik) - vereqde secili gelir
       PSEND_T = PSEND && PSEND.test === id ? PSEND : null; PSEND = null;
       var verildi = ASG; ASG = null;
       var xeta = ASG_ERR; ASG_ERR = null;
       drawPaper(res[0] || {}, res[1] || [], res[2] || [], res[3] || [], fresh, verildi, xeta);
+      if (qopen && $("qFold")) { $("qFold").open = true; $("qFold").scrollIntoView({ block: "start" }); }
     }).catch(function (e) { if (live()) show(msg("err", fail(e))); });
   }
 
@@ -11954,17 +12024,28 @@
     var diagStu = diag ? (students || []).filter(function (x) {
       return x.id === t.gen_rule.student; })[0] : null;
     topTitle.textContent = t.title || "Test vərəqi";
+    function pMetaHtml() {
+      return esc(t.subject || "") + (testLevel(t) ? " · " + esc(testLevel(t)) : "") +
+        " · " + qs.length + " sual" +
+        (t.time_limit_sec ? " · ⏱ " + Math.round(t.time_limit_sec / 60) + " dəq" : "") +
+        (done ? " · " + done + " şagird işləyib" : "");
+    }
+    /*  GPT 10.12 (Sahibin telefon sikayeti): «Test müddəti» Digər əməliyyatlar içində gizli idi ve secilende
+        vereq YENIDEN cizilirdi - secilmis qrup, Kimə, son tarix, cehd sayi itirdi (tapsiriq son tarixsiz getdi).
+        Indi muddet gonderme blokundadir (Son tarix ve Cəhd sayı yaninda), secim serverde yazilir, vereq
+        yeniden cizilmir.  Forma yoxdursa (test butun qruplara verilib) secim Digər əməliyyatlar-da qalir.  */
+    var formShown = !diag && freeCls.length > 0;
+    //  953: hazir (platforma) test yalniz oxunur - ad, muddet, yeniden yig, sil yoxdur (kohne bazada 'own' yoxdur - oz test sayilir)
+    var own = t.own !== false;
+    var LIMS = [0, 5, 10, 15, 20, 30, 45, 60, 90];
+    var limNow = Math.round((t.time_limit_sec || 0) / 60);
 
     show(
       '<button class="btn sm ghost" id="btnBack">' + ic("back") + esc(backLabel("Test yığ")) + "</button>" +
       '<div class="spacer"></div>' +
       '<div class="card">' +
         "<h1>" + esc(t.title || "") + "</h1>" +
-        '<p class="muted" style="margin:8px 0 0">' +
-          esc(t.subject || "") + (testLevel(t) ? " · " + esc(testLevel(t)) : "") +
-          " · " + qs.length + " sual" +
-          (t.time_limit_sec ? " · ⏱ " + Math.round(t.time_limit_sec / 60) + " dəq" : "") +
-          (done ? " · " + done + " şagird işləyib" : "") + "</p>" +
+        '<p class="muted" id="pMeta" style="margin:8px 0 0">' + pMetaHtml() + "</p>" +
         //  937: faktiki terkib - vereqin oz suallarindan (hemise duz)
         (qs.length ? '<p class="muted pmix" id="pMix">' + esc(genMixText({
             hard: qs.filter(function (q) { return Number(q.difficulty) === 3; }).length,
@@ -12124,15 +12205,24 @@
               '<div><label for="pDate">Son tarix</label>' +
                 '<div class="dfld"><span id="pDateTxt">Seçilməyib — açıq qalır</span>' + ic("cal") +
                 '<input type="date" id="pDate" aria-describedby="pDateTxt"></div></div>' +
-              '<div style="flex:0 0 132px"><label for="pTry">Cəhd sayı</label>' +
+              '<div class="pfsm"><label for="pTry">Cəhd sayı</label>' +
                 '<select id="pTry"><option value="1">1 cəhd</option>' +
                 '<option value="2">2 cəhd</option><option value="3">3 cəhd</option>' +
                 '<option value="0">Limitsiz</option></select></div>' +
+              //  GPT 10.12: muddet gonderme blokunda - testin ozune aiddir, secende vereq yeniden cizilmir
+              (!own ? '<div class="pfsm"><label>Test müddəti</label><p class="pfro">' +
+                  (limNow ? limNow + " dəqiqə" : "Vaxtsız") + " · hazır test</p></div>" :
+              '<div class="pfsm"><label for="pLimSel">Test müddəti</label>' +
+                '<select id="pLimSel">' + LIMS.map(function (m) {
+                  return '<option value="' + m + '"' + (m === limNow ? " selected" : "") + ">" +
+                    (m ? m + " dəqiqə" : "Vaxtsız") + "</option>";
+                }).join("") + "</select></div>") +
             "</div>" +
-            '<p class="muted" style="margin:-8px 0 14px">Son tarix boş qalsa, ' +
-              "tapşırıq siz götürənə qədər açıq qalır. Cəhd sayı — şagirdin " +
-              "testi neçə dəfə işləyə biləcəyidir; hesabatda həm orta, həm də " +
-              "ən yaxşı nəticə görünür.</p>" +
+            '<p class="muted pfhint" id="pLimMsg">' +
+              "<b>Son tarix</b> — tapşırıq hansı günə qədər açıqdır (boş qalsa, siz götürənə qədər). " +
+              "<b>Test müddəti</b> — şagird başlayandan sonra neçə dəqiqəsi var; testin özünə aiddir. " +
+              "<b>Cəhd sayı</b> — testi neçə dəfə işləyə bilər; hesabatda həm ilk, həm ən yaxşı nəticə görünür.</p>" +
+            '<div id="pLimSt" aria-live="polite"></div>' +
             '<div id="pAsgMsg"></div>' +
             '<button class="btn go" id="btnPAsg">' + ic("plus") + asgBtnLabel() + "</button>" +
             ((given.length || verildi) && !xeta ? "</details>" : "")
@@ -12155,7 +12245,7 @@
       "</div>") +
       '<div class="spacer"></div>' +
       '<details class="fold pmore" id="pMore"><summary><span><b>Digər əməliyyatlar</b>' +
-        '<i>' + (diag ? "çap / PDF, vaxt" : "çap / PDF, adı dəyiş, yenidən yığ, vaxt, sil") + "</i></span>" + ic("right", "ar") + "</summary>" +
+        '<i>' + (diag || !own ? "çap / PDF" : (formShown ? "çap / PDF, adı dəyiş, yenidən yığ, sil" : "çap / PDF, adı dəyiş, yenidən yığ, vaxt, sil")) + "</i></span>" + ic("right", "ar") + "</summary>" +
         /*  23.09 (istifadeci: «butonlar yan yana qatisiq nedir bele?»).
             Bir setirde 9 element, bes ayri gorunusde idi: yasil, nane,
             sari, ag, checkbox, acilan siyahi.  Uc qusur:
@@ -12178,16 +12268,16 @@
           "</div>" +
           //  3. SAKIT - hamisi ag, eyni cekide; vaxt limiti de buradadir
           '<div class="tact3">' +
-            (t.gen_rule && !done && !diag
+            (own && t.gen_rule && !done && !diag
               ? '<button class="btn sm ghost" id="btnRegen">' + ic("gen") +
                 "Yenidən yığ</button>"
               : "") +
-            (diag ? "" :
+            (diag || !own ? "" :
               '<button class="btn sm ghost" id="btnTRen">' + ic("pen") + "Adı dəyiş</button>") +
             /*  192: vaxt limiti - testin ozunde saxlanir, butun
                 teyinatlara aiddir.  Sagird geri sayan saat gorur, vaxt
                 bitende cavablar ozu gonderilir; qerar serverdedir.  */
-            (diag ? "" :
+            (diag || formShown || !own ? "" :
               //  «set» sinfi: vaxt SECILIBSE cip marka rengine kecir -
               //  secilmeyib ise qonsulari kimi ag qalir (bax .tact3)
               '<details class="plim' + (t.time_limit_sec ? " set" : "") +
@@ -12204,7 +12294,7 @@
                 "</div></details>") +
           "</div>" +
           //  4. TEHLUKELI - ayrica, sag kenarda, kicik
-          (diag ? "" :
+          (diag || !own ? "" :
             '<div class="tact4"><button class="btn sm ghost tdel" id="btnTDel"' +
               (done ? ' disabled title="Şagird işləyib — silinmir"' : ' title="Testi sil"') + ">" +
               ic("x") + "Sil</button></div>") +
@@ -12340,7 +12430,21 @@
         if (one && w.querySelector('option[value="' + one + '"]')) w.value = one;
       }
     }
-    if (fresh && $("pDate") && !$("pDate").value) {
+    var pd = PDRAFT && PDRAFT.test === t.id ? PDRAFT : null; PDRAFT = null;
+    if (pd && $("pCls")) {
+      if (pd.cls && freeCls.some(function (c) { return c.id === pd.cls; })) { $("pCls").value = pd.cls; fillWho(); }
+      var pw = $("pWho");
+      if (pw && pd.who && pw.querySelector('option[value="' + pd.who + '"]')) {
+        pw.value = pd.who;
+        if (pd.who === "__many") {
+          Array.prototype.forEach.call(document.querySelectorAll("#pWhoMany input"), function (c) { c.checked = pd.many.indexOf(c.value) >= 0; });
+          if ($("pWhoMany")) $("pWhoMany").style.display = "";
+        }
+      }
+      if ($("pDate")) $("pDate").value = pd.date;
+      if ($("pTry") && pd.tries) $("pTry").value = pd.tries;
+    }
+    if (fresh && !pd && $("pDate") && !$("pDate").value) {
       var d7 = new Date(Date.now() + 7 * 864e5), z = function (n) { return (n < 10 ? "0" : "") + n; };
       $("pDate").value = d7.getFullYear() + "-" + z(d7.getMonth() + 1) + "-" + z(d7.getDate());
     }
@@ -12363,7 +12467,7 @@
       if (busy) return;
       setBusy("btnRegen", true, "Yenidən yığ");
       sb.rpc("rpc_regenerate_test", { p_test_id: t.id })
-        .then(function () { busy = false; screenPaper(t.id); })
+        .then(function () { busy = false; PDRAFT = paperDraft(t.id); screenPaper(t.id); })
         .catch(function (e) {
           setBusy("btnRegen", false, "Yenidən yığ");
           var el = $("pErr");
@@ -12381,13 +12485,13 @@
         '<button class="btn sm go" id="btnTSave">Saxla</button>' +
         '<button class="btn sm ghost" id="btnTCancel">Ləğv</button></div>';
       $("tTitle").focus(); $("tTitle").select();
-      on("btnTCancel", "click", function () { screenPaper(t.id); });
+      on("btnTCancel", "click", function () { PDRAFT = paperDraft(t.id); screenPaper(t.id); });
       function save() {
         var v = ($("tTitle").value || "").trim();
         if (!v) { $("tTitle").focus(); return; }
         $("btnTSave").disabled = true;
         sb.rpc("rpc_test_rename", { p_test_id: t.id, p_title: v })
-          .then(function () { screenPaper(t.id); })
+          .then(function () { PDRAFT = paperDraft(t.id); screenPaper(t.id); })
           .catch(function (e) { $("btnTSave").disabled = false; show(msg("err", fail(e))); });
       }
       on("btnTSave", "click", save);
@@ -12408,10 +12512,37 @@
       var d = $("pLim"); d.open = false;
       var m = Number(b.getAttribute("data-min")) || 0;
       if (m === Number(d.getAttribute("data-min"))) return;
-      sb.rpc("rpc_test_time_limit", { p_test_id: t.id, p_min: m })
-        .then(function () { screenPaper(t.id); })
-        .catch(function (e) { show(msg("err", fail(e))); });
+      limSave(m);
     });
+    //  GPT 10.12: muddet YERINDE yazilir - vereq yeniden cizilmir, gonderme formasi (qrup, Kimə, son tarix, cehd) qalir
+    function limSave(m) {
+      var sel = $("pLimSel"), was = Math.round((t.time_limit_sec || 0) / 60);
+      if (sel) sel.disabled = true;
+      sb.rpc("rpc_test_time_limit", { p_test_id: t.id, p_min: m })
+        .then(function () {
+          t.time_limit_sec = m * 60;
+          if ($("pMeta")) $("pMeta").innerHTML = pMetaHtml();
+          var d = $("pLim");
+          if (d) {
+            d.setAttribute("data-min", m);
+            d.classList.toggle("set", m > 0);
+            var sp = d.querySelector("summary span");
+            if (sp) sp.textContent = m ? m + " dəq" : "vaxtsız";
+            Array.prototype.forEach.call(d.querySelectorAll(".plimm [data-min]"), function (x) {
+              x.classList.toggle("on", Number(x.getAttribute("data-min")) === m);
+            });
+          }
+          if (sel) { sel.disabled = false; sel.value = String(m); }
+          var lm = $("pLimSt");
+          if (lm) lm.innerHTML = msg("ok", m ? "Test müddəti: " + m + " dəqiqə — saxlanıldı." : "Test vaxtsızdır — saxlanıldı.");
+        })
+        .catch(function (e) {
+          if (sel) { sel.disabled = false; sel.value = String(was); }
+          var lm = $("pLimSt") || $("pErr");
+          if (lm) lm.innerHTML = msg("err", fail(e));
+        });
+    }
+    on("pLimSel", "change", function () { limSave(Number($("pLimSel").value) || 0); });
     document.addEventListener("click", function (ev) {
       var d = $("pLim");
       if (d && d.open && !d.contains(ev.target)) d.open = false;
@@ -12651,7 +12782,7 @@
           seg("all", "Hamısı", f.pool) +
         "</div>" +
         '<div class="spacer"></div>' +
-        '<input id="bq" placeholder="Mövzu və ya sual mətnində axtar…" value="' + esc(f.q) + '">' +
+        '<input id="bq" aria-label="Sual bankında axtar" placeholder="Mövzu və ya sual mətnində axtar…" value="' + esc(f.q) + '">' +
         /* Telefonda 10 nisan siyahini ekrandan qovurdu.  Hovuz secicisi
            ve axtaris hemise gorunur, qalani yigilir. */
         '<details class="more filt"' + (nFilt(f) ? " open" : "") + ">" +
@@ -12659,7 +12790,7 @@
             (nFilt(f) ? ' <span class="fn">' + nFilt(f) + "</span>" : "") +
           "</summary>" +
         '<div class="fieldrow" style="margin-top:10px">' +
-          '<div><select id="bsub"><option value="">Bütün fənlər</option>' +
+          '<div><select id="bsub" aria-label="Fənn"><option value="">Bütün fənlər</option>' +
             /* Suali olmayan fenn siyahida cixmir - onu secmek menasizdir.
                Sual FORMASINDA ise butun fennler qalir. */
             subFilter((FAC.subjects || []).filter(function (s) {
@@ -12668,7 +12799,7 @@
               return '<option value="' + esc(s.slug) + '"' +
                 (f.subject === s.slug ? " selected" : "") + ">" + esc(s.name) + "</option>";
             }).join("") + "</select></div>" +
-          '<div style="flex:0 0 140px"><select id="blev">' +
+          '<div style="flex:0 0 140px"><select id="blev" aria-label="Sinif">' +
             '<option value="">Bütün siniflər</option>' +
             (FAC.levels || []).map(function (l) {
               return '<option value="' + esc(l.code) + '"' +
@@ -13600,7 +13731,8 @@
           (txt ? '<span class="onum">' + (i + 1) + "</span>"
                : '<button class="okmark' + (o.correct ? " on" : "") + '" data-c="' + i + '" ' +
                  'title="Doğru cavab" aria-label="Doğru cavab">' + ic("check") + "</button>") +
-          '<input class="obody" data-i="' + i + '" maxlength="500" value="' +
+          '<input class="obody" data-i="' + i + '" maxlength="500" aria-label="' +
+            (txt ? "Qəbul ediləcək cavab " : "Variant ") + (i + 1) + '" value="' +
             esc(o.body) + '" placeholder="' +
             (txt ? "qəbul ediləcək cavab" : "variant " + (i + 1)) + '">' +
           (QD.options.length > (txt ? 1 : 2)
@@ -14025,6 +14157,20 @@
     btnBell.classList.remove("hide");
     btnFb.classList.remove("hide");
   }
+  function genMenuClick(ev) {
+    var a = ev.target.closest ? ev.target.closest('a[href="#/gen"]') : null;
+    if (!a) return;
+    var gid = genGroupFromHash(location.hash);
+    if (!gid) {
+      //  qrupdan kenar: evvelki qrupdan qalmis alici dasinmir
+      if (GF) { GF.asg = ""; GF.fromG = ""; GF.fromName = ""; GF.asgStu = ""; GF.asgStus = []; }
+      return;
+    }
+    ev.preventDefault();
+    genFromGroup(gid);
+  }
+  bnav.addEventListener("click", genMenuClick);
+  snav.addEventListener("click", genMenuClick);
   function bnavHide() {
     bnav.innerHTML = "";
     snav.innerHTML = "";

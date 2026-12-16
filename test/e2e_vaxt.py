@@ -66,18 +66,26 @@ with sync_playwright() as p:
     t.select_option("#gsub", "riyaziyyat"); t.wait_for_timeout(900); gen_sinif(t, "3")
     t.fill("#gCnt", "5"); t.wait_for_timeout(400)
     t.click("#btnMake"); t.wait_for_selector(".paper", state="attached", timeout=20000); t.evaluate("var f=document.getElementById('qFold'); if(f) f.open=true")
-    ok(t.locator("#pLim").count() == 1, "vereqde vaxt limiti secimi var")
-    ok("vaxtsız" in t.inner_text("#pLim summary"), "susmaya gore vaxtsiz")
-    t.click("#pLim summary"); t.wait_for_selector(".plimm button[data-min='5']", state="visible", timeout=5000)
-    t.click(".plimm button[data-min='5']"); t.wait_for_selector(".paper", state="attached", timeout=15000); t.evaluate("var f=document.getElementById('qFold'); if(f) f.open=true"); t.wait_for_timeout(600)
+    #  GPT 10.12: muddet gonderme blokundadir (Son tarix, Cəhd sayı yaninda); «Digər əməliyyatlar»da tekrar yoxdur
+    ok(t.locator("#pLimSel").count() == 1 and t.locator("#pLim").count() == 0, "vaxt secimi gonderme blokunda, tekrari yoxdur")
+    ok(t.eval_on_selector("#pLimSel", "e => e.value") == "0", "susmaya gore vaxtsiz")
+    #  GPT-nin ssenarisi: evvel qrup + son tarix + cehd, SONRA muddet - hec biri itmir
+    day5 = (datetime.date.today() + datetime.timedelta(days=5)).isoformat()
+    t.select_option("#pCls", index=1); cls0 = t.eval_on_selector("#pCls", "e => e.value")
+    t.fill("#pDate", day5); t.select_option("#pTry", "3")
+    t.select_option("#pLimSel", "5"); t.wait_for_timeout(1500)
     tid = db("select id::text i, time_limit_sec s from public.tests where owner_type='educator' order by created_at desc limit 1", one=True)
     ok(tid["s"] == 300, "limit bazaya yazildi (5 deq = 300 s)", tid["s"])
-    ok("⏱ 5 dəq" in t.inner_text("#main"), "vereq basliginda ⏱ 5 deq")
-    ok("5 dəq" in t.inner_text("#pLim summary"), "secim yeniden acilanda qalir")
-    #  UX-06 (08.12): vereqde qrup ozu secilmir - muellim secir
-    t.select_option("#pCls", index=1)
-    t.fill("#pDate", (datetime.date.today() + datetime.timedelta(days=5)).isoformat())
-    t.select_option("#pTry", "3"); t.click("#btnPAsg"); t.wait_for_selector(".pgiven", timeout=15000)
+    ok("⏱ 5 dəq" in t.inner_text("#pMeta"), "vereq basliginda ⏱ 5 deq")
+    ok("5 dəqiqə — saxlanıldı" in t.inner_text("#pLimSt"), "saxlanma tesdiqi")
+    ok(t.eval_on_selector("#pCls", "e => e.value") == cls0 and t.eval_on_selector("#pDate", "e => e.value") == day5
+       and t.eval_on_selector("#pTry", "e => e.value") == "3" and not t.eval_on_selector("#pWho", "e => e.disabled"),
+       "muddet deyisende qrup, Kimə, son tarix, cehd QALIR")
+    t.click("#btnPAsg"); t.wait_for_selector(".pgiven", timeout=15000)
+    a = db("select closes_at, max_attempts m from public.assignments where test_id=%s", (tid["i"],), one=True)
+    ok(a and a["closes_at"] is not None and a["m"] == 3, "tapsiriq son tarix ve 3 cehd ile verildi", a)
+    t.reload(); t.wait_for_selector("#pMeta", timeout=15000)
+    ok("⏱ 5 dəq" in t.inner_text("#pMeta"), "yeniden acilanda muddet qalir")
     t.evaluate("window.scrollTo(0,0)"); t.wait_for_timeout(300); t.screenshot(path=SHOT + "/m_vereq.png")
     #  cap basligi
     t.click("#btnPrn"); t.wait_for_timeout(600)

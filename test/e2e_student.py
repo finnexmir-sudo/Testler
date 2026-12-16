@@ -204,7 +204,7 @@ with sync_playwright() as pw:
     ok(pg.locator(".right").count() == NQ, "hamisi duz cavab - hamisi .right kimi gorunur",
        pg.locator(".right").count())
     ok(pg.locator(".wrong").count() == 0, "duz cavabda .wrong sifirdir")
-    ok("Sən yazdın" in pg.locator(".right").first.inner_text(),
+    ok("Sənin cavabın" in pg.locator(".right").first.inner_text(),
        "duz cavabda da sagirdin oz secimi gosterilir")
 
     print("E · Nəticə ekranı")
@@ -297,10 +297,13 @@ with sync_playwright() as pw:
        "suallar siyahisi cixir")
     ok(pg.locator(".wrong").count() >= 1, "sehv sual sayilir",
        pg.locator(".wrong").count())
-    ok(len(pg.locator(".wrong i").first.inner_text()) > 5,
-       "sehv sualda izah gosterilir", pg.locator(".wrong i").first.inner_text()[:45])
-    ok("Sən yazdın" in pg.locator(".wrong").first.inner_text(),
-       "sehv cavabda sagirdin oz secimi gosterilir (duz cavab yox)")
+    ok(len(pg.locator(".wrong .ansl.ae .ansv").first.inner_text()) > 5,
+       "sehv sualda izah gosterilir («İzah» setri)", pg.locator(".wrong .ansl.ae .ansv").first.inner_text()[:45])
+    ok("Sənin cavabın" in pg.locator(".wrong").first.inner_text(),
+       "sehv cavabda sagirdin oz secimi gosterilir («Sənin cavabın»)")
+    #  953 (GPT 10.12): «Düzgün variant» ayrica setir - acar serverden (cehd qalibsa «cəhdlərin bitəndə»)
+    ok(pg.locator(".wrong .ansl.ar, .wrong .ansl.ah").count() == pg.locator(".wrong").count(),
+       "her sehv sualda «Düzgün variant» setri", (pg.locator(".wrong .ansl.ar").count(), pg.locator(".wrong .ansl.ah").count()))
     # Variantlar QARISDIRILIR (shuffle_options) - "birinci hemise sehvdir"
     # deye bilmerik, amma her sual (duz da, sehv de) siyahida olmalidir
     ok(pg.locator(".wrong").count() + pg.locator(".right").count() == naz,

@@ -170,6 +170,11 @@ select * from (values
         and (select count(*) from f where proname in ('generate_pick','daily_pool','practice_pool','mesq_pool')
                and def like '%ferdi_ehtiyat%') = 4
         and has_function_privilege('anon', 'public.rpc_ferdi_state(text)', 'EXECUTE'))),
+ ('953 şagird nəticəsində düzgün variant (cəhd qalmayanda) + hazır testin vərəqi oxunur',
+    (select exists (select 1 from f where proname = 'rpc_submit_attempt' and def like '%v_reveal%')
+        and exists (select 1 from f where proname = 'rpc_test_result' and def like '%v_reveal%')
+        and exists (select 1 from f where proname = 'rpc_test_preview' and def like '%v_own%')
+        and not has_function_privilege('anon', 'public.rpc_test_preview(uuid)', 'EXECUTE'))),
  ('952 test yığ: dəqiq çətinlik bölgüsü (asan + orta + çətin)',
     (select exists (select 1 from f where proname = 'generate_pick' and def like '%v_split%' and def like '%ferdi_ehtiyat%')
         and exists (select 1 from f where proname = 'rpc_generate_test' and def like '%gen_short%')

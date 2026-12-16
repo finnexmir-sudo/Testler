@@ -151,7 +151,7 @@ with sync_playwright() as pw:
 
         print("B · Nəticə ekranı")
         ok(pg.locator(".wrong .kesr").count() >= 3, "nəticədə kəsr elementləri var", pg.locator(".wrong .kesr, .right .kesr").count())
-        ok(pg.locator(".picked .kesr").count() >= 1, "«Sən yazdın» cavabında da kəsr var", pg.locator(".picked .kesr").count())
+        ok(pg.locator(".ansl.an .kesr, .ansl.ay .kesr").count() >= 1, "«Sənin cavabın» sətrində də kəsr var", pg.locator(".ansl.an .kesr, .ansl.ay .kesr").count())
         ok(pg.locator("main .qh img, #main .qh img, #main .wrong img").count() == 0, "nəticədə də HTML sızmır")
         pg.screenshot(path=SS + "sagird_netice_%s.png" % tel, full_page=True)
         ctx.close()

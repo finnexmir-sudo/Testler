@@ -848,7 +848,7 @@
               return '<button type="button" class="chip' + (i === 0 ? " on" : "") +
                 '" data-k="' + k[0] + '">' + k[1] + "</button>";
             }).join("") + "</div>" +
-          '<textarea id="fbT" rows="4" maxlength="2000" ' +
+          '<textarea id="fbT" rows="4" maxlength="2000" aria-label="Mesajınız" ' +
             'placeholder="Nə təklif edirsən, nə işləmir? Konkret yaz."></textarea>' +
           '<div class="fbrow"><span class="fbn" id="fbN">0 / 2000</span>' +
             '<button class="btn go" id="fbGo">Göndər</button></div>' +
@@ -1334,6 +1334,26 @@
           })()
         : "")
     );
+    /*  953 (GPT 10.12, Sahibin sekli): sehv cavabda UC ayri setir - «Sənin cavabın» (qirmizi),
+        «Düzgün variant» (yasil), «İzah».  Reng yaninda metn etiketi de var.  Duzgun variant serverin
+        saxlanan acarindan gelir (izahdan texmin edilmir) ve yalniz cehd qalmayanda; cehd qalibsa
+        bunu deyirik.  Buraxilmis sual «Cavab verməmisən».  953-suz bazada (right yoxdur) kohne gorunus.  */
+    function ansLines(w, right) {
+      var skipped = w.skipped === true || !(w.picked && w.picked.length);
+      var h = '<div class="ansl ' + (right ? "ay" : "an") + '"><span class="ansk">Sənin cavabın</span><span class="ansv">' +
+        (skipped ? "Cavab verməmisən" : w.picked.map(qt).join(", ")) + "</span></div>";
+      if (!right) {
+        if (Array.isArray(w.right) && w.right.length) {
+          h += '<div class="ansl ar"><span class="ansk">Düzgün variant</span><span class="ansv">' +
+            w.right.map(qt).join(", ") + "</span></div>";
+        } else if (w.right_hidden) {
+          h += '<div class="ansl ah"><span class="ansk">Düzgün variant</span><span class="ansv">Hələ yenidən işləyə bilərsən — ' +
+            "cəhdlərin bitəndə burada görünəcək.</span></div>";
+        }
+      }
+      if (w.explanation) h += '<div class="ansl ae"><span class="ansk">İzah</span><span class="ansv">' + qt(w.explanation) + "</span></div>";
+      return h;
+    }
     function qRow(w) {
             var right = !!w.correct;
             return '<div class="' + (right ? "right" : "wrong") + '">' +
@@ -1341,10 +1361,7 @@
                 '<span class="qmark ' + (right ? "y" : "n") + '">' +
                   ic(right ? "check" : "x") + "</span></div>" +
               fig(w.media_url) +
-              (w.picked && w.picked.length
-                ? '<p class="picked">Sən yazdın: ' + w.picked.map(qt).join(", ") + "</p>"
-                : "") +
-              (w.explanation ? "<i>" + qt(w.explanation) + "</i>" : "") +
+              ansLines(w, right) +
               (right ? "" :
                 '<button class="rlink" data-rq="' + esc(w.question_id || "") +
                   '">Sualda səhv var?</button>' +

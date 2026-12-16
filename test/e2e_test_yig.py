@@ -164,8 +164,8 @@ with sync_playwright() as pw:
     ok("Seçilməyib" in pg.inner_text("#pDateTxt"), "tarix silinəndə «Seçilməyib — açıq qalır»")
     pg.fill("#pDate", d7); pg.wait_for_timeout(200)
     pg.click("#pMore > summary"); pg.wait_for_timeout(300)
-    ok(pg.locator("#btnPrn").is_visible() and pg.locator("#btnTRen").is_visible() and pg.locator("#btnTDel").is_visible() and pg.locator("#btnRegen").is_visible() and pg.locator("#pLim").is_visible(),
-       "«Digər əməliyyatlar» açılır: Çap, Adı dəyiş, Yenidən yığ, vaxt, Sil")
+    ok(pg.locator("#btnPrn").is_visible() and pg.locator("#btnTRen").is_visible() and pg.locator("#btnTDel").is_visible() and pg.locator("#btnRegen").is_visible() and pg.locator("#pLimSel").is_visible(),
+       "«Digər əməliyyatlar» açılır: Çap, Adı dəyiş, Yenidən yığ, Sil; müddət göndərmə blokunda")
     pg.click("#btnPAsg"); pg.wait_for_selector(".pasgok", timeout=20000)
     ok(("Son tarix: " + uzun) in pg.inner_text(".pasgok"), "təsdiqdə «Son tarix: %s»" % uzun, pg.inner_text(".pasgok")[:120])
     a = db("select count(*) n, max(max_attempts) m, max(closes_at)::date d from public.assignments where test_id = %s::uuid and class_id = %s::uuid and student_id is null", (tid, gid), one=True)

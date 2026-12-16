@@ -672,7 +672,7 @@
             return '<button type="button" class="chip' + (i === 0 ? " on" : "") +
               '" data-k="' + k[0] + '">' + k[1] + "</button>";
           }).join("") + "</div>" +
-        '<textarea id="fbT" rows="4" maxlength="2000" ' +
+        '<textarea id="fbT" rows="4" maxlength="2000" aria-label="Mesajınız" ' +
           'placeholder="Nə təklif edirsiniz, nə işləmir? Konkret yazın."></textarea>' +
         '<div class="fbrow"><span class="fbn" id="fbN">0 / 2000</span>' +
           '<button class="btn go" id="fbGo">Göndər</button></div>' +

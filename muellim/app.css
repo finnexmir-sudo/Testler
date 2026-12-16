@@ -3672,3 +3672,21 @@ body.bnav-on .afoot.mini{display:none}
 @media (max-width:560px){
   #main.gpg #gMode{display:grid;grid-template-columns:1fr 1fr}
 }
+/* GPT 10.12: gonderme blokunda Son tarix + Cəhd sayı + Test müddəti */
+.pfsm{flex:0 0 150px !important}
+.pfhint{margin:-8px 0 14px;font-size:13.5px;line-height:1.45}
+.pfhint b{color:var(--fg-2);font-weight:600}
+@media (max-width:560px){
+  .card .fieldrow:has(.pfsm){display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .card .fieldrow:has(.pfsm) > div:first-child{grid-column:1 / -1}
+}
+/* GPT 10.12: Xulase «Son nəticələr» setri duymedir - cavablar yerinde acilir */
+#main.gpg button.sxr.sxa{width:100%;text-align:left;border:0;border-top:1px solid #e3ebe7;background:#fff;font:inherit;color:inherit;cursor:pointer}
+#main.gpg .sxtab > button.sxr.sxa:nth-child(2){border-top:1px solid #e3ebe7}
+#main.gpg button.sxr.sxa:hover{background:#f6faf8}
+#main.gpg button.sxr.sxa:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+#main.gpg button.sxr.sxa[aria-expanded="true"]{background:#f1f7f5}
+#main.gpg .sxsheet{border-top:1px solid #e3ebe7}
+#main .arq{margin:0 0 6px}
+#pCls,#pWho,#pTry,#pLimSel{min-height:44px}
+.pfro{margin:0 0 14px;min-height:44px;display:flex;align-items:center;color:var(--fg-2);font-size:14.5px}
