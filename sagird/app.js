@@ -1337,7 +1337,8 @@
     /*  953 (GPT 10.12, Sahibin sekli): sehv cavabda UC ayri setir - «Sənin cavabın» (qirmizi),
         «Düzgün variant» (yasil), «İzah».  Reng yaninda metn etiketi de var.  Duzgun variant serverin
         saxlanan acarindan gelir (izahdan texmin edilmir) ve yalniz cehd qalmayanda; cehd qalibsa
-        bunu deyirik.  Buraxilmis sual «Cavab verməmisən».  953-suz bazada (right yoxdur) kohne gorunus.  */
+        bunu deyirik.  Buraxilmis sual «Cavab verməmisən».  953-suz bazada (right yoxdur) kohne gorunus.
+        954: cehd qalirsa izah da gelmir (expl_hidden) - «Düzgün variant və izah» bir setirde.  */
     function ansLines(w, right) {
       var skipped = w.skipped === true || !(w.picked && w.picked.length);
       var h = '<div class="ansl ' + (right ? "ay" : "an") + '"><span class="ansk">Sənin cavabın</span><span class="ansv">' +
@@ -1347,8 +1348,9 @@
           h += '<div class="ansl ar"><span class="ansk">Düzgün variant</span><span class="ansv">' +
             w.right.map(qt).join(", ") + "</span></div>";
         } else if (w.right_hidden) {
-          h += '<div class="ansl ah"><span class="ansk">Düzgün variant</span><span class="ansv">Hələ yenidən işləyə bilərsən — ' +
-            "cəhdlərin bitəndə burada görünəcək.</span></div>";
+          //  954 (Sahib 16.12): cehd qalirsa izah da gizlidir - ikisi birlikde acilir
+          h += '<div class="ansl ah"><span class="ansk">' + (w.expl_hidden ? "Düzgün variant və izah" : "Düzgün variant") +
+            '</span><span class="ansv">Hələ yenidən işləyə bilərsən — cəhdlərin bitəndə burada görünəcək.</span></div>';
         }
       }
       if (w.explanation) h += '<div class="ansl ae"><span class="ansk">İzah</span><span class="ansv">' + qt(w.explanation) + "</span></div>";

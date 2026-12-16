@@ -1,6 +1,6 @@
 -- =====================================================================
 --  smoke_duzgun_variant.sql : 953 - sagird neticesinde duzgun variant ayrica
---    1. 1-ci cehd (2 cehdli tapsiriq): right gizli (right_hidden), skipped buraxilmisda, bal deyismir
+--    1. 1-ci cehd (2 cehdli tapsiriq): right VE izah gizli (954), skipped buraxilmisda, bal deyismir
 --    2. rpc_test_result cehd qalanda - yene gizli
 --    3. 2-ci cehd (limit doldu): right = duzgun variant(lar), menfi sualda secilmeli variant, multi-de ikisi
 --    4. rpc_test_result - eyni
@@ -77,6 +77,7 @@ begin
 
   insert into public.questions (owner_type, subject_id, level_id, topic_id, kind, body, points)
        values ('platform', v_subj, v_lev, v_top, 'single', 'Hansi cumle SEHVDIR?', 1) returning id into v_q1;
+  update public.questions set explanation = 'Duzgun forma: Men mektebe gedirem.' where id = v_q1;
   insert into public.question_options (question_id, ord, body, is_correct) values
     (v_q1, 1, 'Men mektebe gedirem', false), (v_q1, 2, 'Mektebe men gedirem yox', true), (v_q1, 3, 'Biz oxuyuruq', false);
   insert into public.questions (owner_type, subject_id, level_id, topic_id, kind, body, points)
@@ -125,16 +126,21 @@ begin
   for q in select * from jsonb_array_elements(v->'questions') loop
     assert q->'right' = 'null'::jsonb and (q->>'right_hidden')::boolean, 'SEHV 1: cehd qalanda acar gorundu ' || q::text;
   end loop;
+  --  954: cehd qalanda izah da gizli
+  assert v->'questions'->0->'explanation' = 'null'::jsonb and (v->'questions'->0->>'expl_hidden')::boolean,
+    'SEHV 1b: cehd qalanda izah gorundu ' || (v->'questions'->0)::text;
+  assert not (v->'questions'->1->>'expl_hidden')::boolean, 'SEHV 1b: izahsiz sualda expl_hidden';
   assert (v->'questions'->2->>'skipped')::boolean and jsonb_array_length(v->'questions'->2->'picked') = 0,
     'SEHV 1: buraxilmis sual skipped deyil';
   assert not (v->'questions'->0->>'skipped')::boolean, 'SEHV 1: cavablanan sual skipped';
   assert not (v::text like '%is_correct%'), 'SEHV 6: is_correct sizir';
-  raise notice 'OK  1 · 1-ci cehd: duzgun variant gizli (cehd qalib), buraxilan skipped, bal 1/3';
+  raise notice 'OK  1 · 1-ci cehd: duzgun variant VE izah gizli (cehd qalib), buraxilan skipped, bal 1/3';
 
   v := public.rpc_test_result(tok, t1);
   for q in select * from jsonb_array_elements(v->'questions') loop
     assert q->'right' = 'null'::jsonb and (q->>'right_hidden')::boolean, 'SEHV 2: baxisda acar gorundu';
   end loop;
+  assert v->'questions'->0->'explanation' = 'null'::jsonb, 'SEHV 2: baxisda izah gorundu';
   raise notice 'OK  2 · rpc_test_result cehd qalanda da gizli';
 
   att := (public.rpc_start_attempt(tok, t1)->>'attempt_id')::uuid;
@@ -145,6 +151,8 @@ begin
   assert v->'questions'->1->'right' = '["Bes"]'::jsonb and (v->'questions'->1->>'correct')::boolean, 'SEHV 3: duz sual';
   assert v->'questions'->2->'right' = '["Iki","Dord"]'::jsonb, 'SEHV 3: multi ' || (v->'questions'->2)::text;
   assert not (v->'questions'->0->>'right_hidden')::boolean, 'SEHV 3: right_hidden';
+  assert v->'questions'->0->>'explanation' = 'Duzgun forma: Men mektebe gedirem.' and not (v->'questions'->0->>'expl_hidden')::boolean,
+    'SEHV 3: limit dolanda izah acilmadi';
   assert not (v::text like '%is_correct%'), 'SEHV 6: is_correct sizir';
   raise notice 'OK  3 · limit dolanda: menfi sualda secilmeli variant, multi-de ikisi, buraxilanda da';
 
@@ -168,6 +176,7 @@ begin
   update public.assignments set closes_at = now() - interval '1 minute' where test_id = t1;
   v := public.rpc_test_result(tok, t1);
   assert v->'questions'->0->'right' = '["Mektebe men gedirem yox"]'::jsonb, 'SEHV 5: baglananda acilmadi ' || (v->'questions'->0)::text;
+  assert v->'questions'->0->>'explanation' is not null, 'SEHV 5: baglananda izah acilmadi';
   raise notice 'OK  5 · limitsiz tapsiriq gizli, baglanandan sonra baxisda acilir';
 end $$;
 

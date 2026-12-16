@@ -7,6 +7,7 @@
   M3  qrupun içindən ümumi menyu «Test yığ» → generator qrupun sinfi + alıcı həmin qrup;
       İcmaldan → «Heç kimə», köhnə qrup daşınmır
   M4  müəllim: şagird Xülasə «Son nəticələr» sətri → həmin cəhdin cavabları yerində açılır
+  M8  şagird: 2 cəhdli tapşırıqda 1-ci cəhddən sonra düzgün variant VƏ izah gizli (953/954), 2-ci cəhddən sonra açılır
   M6  tapşırıq nəticələri: «Suallar və bütün variantlar» yuxarıda → vərəq suallar açıq
   390 / 1280 ekran şəkli, yana sürüşmə yoxdur
 """
@@ -16,6 +17,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = "http://127.0.0.1:8010/"
 PANEL = ROOT + "muellim/index.html"
+STUDENT_APP = ROOT + "sagird/index.html"
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 DSN = "host=/tmp port=55432 user=postgres dbname=panel_e2e"
 SHOT = os.environ.get("SHOT_DIR", "/tmp")
@@ -112,6 +114,17 @@ with sync_playwright() as pw:
                  from public.tests t where t.slug='riy-3-qarisiq-1' returning id::text i""", (uid,), one=True)["i"]
     db("""insert into public.test_questions (test_id, question_id, ord)
           select %s, question_id, ord from public.test_questions where test_id=%s""", (TV, T1))
+    #  M8: 2 cehdli tapsiriq - cehd qalanda duzgun variant VE izah gizli (953/954)
+    G4 = klass(acc, uid, "Dorduncu qrup", "3", "UXK1012C")
+    db("insert into public.assignments (class_id, test_id, assigned_by, max_attempts) values (%s, %s, %s, 2)", (G4, T1, uid))
+    NQ = db("select count(*) n from public.test_questions where test_id=%s", (T1,), one=True)["n"]
+    NEX = db("""select count(*) n from public.test_questions tq join public.questions q on q.id = tq.question_id
+                 where tq.test_id=%s and coalesce(btrim(q.explanation), '') <> ''""", (T1,), one=True)["n"]
+    SCODE = {}
+    for W0 in (1280, 390):
+        kod = "UXS%d%d" % (W0 % 100, T % 10000)
+        stu(acc, G4, uid, "Cehd Sagird%d" % W0, kod); SCODE[W0] = kod
+    ok(NEX > 0, "hazırlıq: testdə izahlı sual var", NEX)
     ok(True, "hazırlıq")
 
     for W, H in [(1280, 1000), (390, 844)]:
@@ -190,6 +203,39 @@ with sync_playwright() as pw:
         ok(pg.locator("#btnTRen").count() == 0 and pg.locator("#btnTDel").count() == 0 and pg.locator("#pLimSel").count() == 0,
            "hazır testdə ad / müddət / sil yoxdur (yalnız oxunur)")
         pg.screenshot(path=SHOT + "/m6_paper_%d.png" % W, full_page=True)
+        print("M8 · şagird: cəhd qalanda düzgün variant və izah gizli, sonra açılır")
+        sp = ctx.new_page()
+        sp.route("**/config.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=CFG))
+        sp.on("pageerror", lambda e: fails.append("JS xetasi (sagird): " + str(e)[:140]))
+        sp.set_viewport_size({"width": W, "height": H})
+        def isle(sp):
+            sp.wait_for_selector(".test.asg", timeout=15000)
+            sp.locator(".test.asg").first.click()
+            for i in range(NQ):
+                sp.wait_for_selector(".opt", timeout=8000)
+                sp.locator(".opt").first.click(); sp.wait_for_timeout(120)
+                if i + 1 < NQ: sp.click("#btnNext")
+                else: sp.click("#btnFinish")
+                sp.wait_for_timeout(300)
+            sp.wait_for_selector(".ring", timeout=15000); sp.wait_for_timeout(500)
+        sp.goto(STUDENT_APP); sp.wait_for_selector("#btnIn", timeout=15000)
+        sp.fill("#code", SCODE[W]); sp.click("#btnIn")
+        isle(sp)
+        nw = sp.locator(".wrong").count()
+        ok(sp.locator(".ansl.ar").count() == 0 and sp.locator(".ansl.ae").count() == 0,
+           "1-ci cəhd: düzgün variant da, izah da göstərilmir", (sp.locator(".ansl.ar").count(), sp.locator(".ansl.ae").count()))
+        if nw:
+            ok(sp.locator(".wrong .ansl.ah").count() == nw and "Düzgün variant və izah" in sp.inner_text(".wrong .ansl.ah >> nth=0")
+               and "cəhdlərin bitəndə" in sp.inner_text(".wrong .ansl.ah >> nth=0"),
+               "hər səhv sualda «Düzgün variant və izah — cəhdlərin bitəndə görünəcək»", nw)
+        ok("Bir də cəhd edə bilərsən" in sp.inner_text("#main"), "nəticədə «bir də cəhd edə bilərsən»")
+        sp.screenshot(path=SHOT + "/m8_gizli_%d.png" % W, full_page=True)
+        if W == 1280:
+            sp.click("#btnHome"); isle(sp)
+            ok(sp.locator(".ansl.ah").count() == 0 and (nw == 0 or sp.locator(".wrong .ansl.ar").count() == sp.locator(".wrong").count()),
+               "2-ci cəhd (limit doldu): düzgün variant açılır")
+            ok(sp.locator(".ansl.ae").count() >= 1, "2-ci cəhd: izah açılır", sp.locator(".ansl.ae").count())
+            sp.screenshot(path=SHOT + "/m8_acik_%d.png" % W, full_page=True)
         ctx.close()
     br.close()
 

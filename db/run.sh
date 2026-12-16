@@ -203,6 +203,7 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 950_ferdi_sec_suret.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 951_tapsiriq_neticeleri.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 952_deqiq_bolgu.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 953_duzgun_variant.sql
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 954_izah_gizli.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f 07_seed_tests.sql
 bank 16_bank_riy4.sql
 bank 17_bank_sinif4.sql
