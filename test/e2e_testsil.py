@@ -71,12 +71,15 @@ with sync_playwright() as p:
     t.goto(PANEL + "#/gs"); t.wait_for_selector("#groups .gcard", timeout=15000); t.wait_for_timeout(300)
     t.click("#groups .gcard"); t.wait_for_selector("#btnAsgs", timeout=15000)
     t.click("#btnAsgs"); t.wait_for_selector("#aList .trow", timeout=15000); t.wait_for_timeout(500)
-    ok(t.locator("#aList .trw .tgo").count() >= 1, "oz testinin yaninda vereq kecidi var", t.locator("#aList .trw .tgo").count())
-    ok(t.locator("#aList .trow:not(:has(+ .tgo))").count() >= 0, "hazir bank testlerinde kecid yoxdur")
+    #  GPT 16.12: oz testleri (bu sinif) ayrica bagli bolmededir; «Suallara bax» kecidi abune ile hazir testlerde de var
+    if t.locator('#aList .tsec[data-sec="ownHere"][aria-expanded="false"]').count():
+        t.click('#aList .tsec[data-sec="ownHere"]'); t.wait_for_timeout(300)
+    ok(t.locator('#aList .tgo[data-tq="%s"]' % t1).count() == 1, "oz testinin yaninda «Suallara bax» kecidi var")
+    ok(all((e or "") == "Suallara bax" for e in t.locator("#aList .tgo").evaluate_all("els => els.map(e => e.getAttribute('title'))")), "kecidin adi «Suallara bax»")
     ok(all("#/t/" in h for h in t.locator("#aList .tgo").evaluate_all("els => els.map(e => e.getAttribute('href'))")), "kecid vereqe aparir")
     t.evaluate("document.querySelector('#aList').scrollIntoView({block:'start'})"); t.wait_for_timeout(300)
     t.screenshot(path=SHOT + "/sil_siyahi.png")
-    t.locator("#aList .tgo").first.click(); t.wait_for_selector("#btnTDel", timeout=15000)
+    t.locator('#aList .tgo[data-tq="%s"]' % t1).click(); t.wait_for_selector("#btnTDel", timeout=15000)
     ok("vurma" in t.inner_text("h1"), "kecid dogru testin vereqini acir")
     #  194: geri HARADAN gelibse ora - Tapsiriqlardan gelmisik, «Test yig»a yox
     #  yeni ekranda «Geri», kohne ekranda (?yeni=0) GELDIYI ekranin adi (backLabel) - ikisi de dogrudur

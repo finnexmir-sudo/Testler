@@ -198,3 +198,4 @@ echo "48/48 UX-05/06 - qrupdan Test yig, vereqde qrup secimi"
 python3 test/e2e_ux0506.py
 python3 test/e2e_ux0709.py
 python3 test/e2e_ux1012.py
+python3 test/e2e_ux1612.py

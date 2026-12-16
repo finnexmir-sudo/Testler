@@ -3690,3 +3690,10 @@ body.bnav-on .afoot.mini{display:none}
 #main .arq{margin:0 0 6px}
 #pCls,#pWho,#pTry,#pLimSel{min-height:44px}
 .pfro{margin:0 0 14px;min-height:44px;display:flex;align-items:center;color:var(--fg-2);font-size:14.5px}
+/* GPT 16.12: Test ver - iki yol yuxarida; formada «Testi ver» + «Suallara bax» */
+.tvch{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tvch .btn{flex:1 1 200px;min-height:48px}
+.tvch p{flex:1 1 100%;margin:2px 0 0;font-size:13.5px}
+.aacts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.aacts .btn{min-height:44px}
+.trw .tgo{flex:0 0 44px;min-height:44px}

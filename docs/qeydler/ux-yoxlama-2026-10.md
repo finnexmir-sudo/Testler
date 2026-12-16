@@ -239,3 +239,16 @@ Mənbə: ortaq fayl, GPT 10.12 (üç qeyd: test vermə yolu, şagird nəticəsin
 
 **Açıq qalanlar:** kiçik düymələr (.btn.sm 32 px: Geri, Çıxış, Bizə yazın, Kopyala, Variant əlavə et), çiplər 30 px, zəng ikonu 31 px, mətn düymələri «Səhv bildir» / «Sualda səhv var?», şagird testində sual nömrələri 36 px və «Əmin deyiləm» 34 px — dizayn qərarı istəyir; telefonda «Yeni sual» açıq ikən alt menyuda «İcmal» seçili görünür. Yoxlanmayıb: real telefon, ekran oxuyucu, kontrast ölçümü, çap/PDF real faylı, şəbəkə kəsilməsi.
 **Canlıya:** əvvəl Sahib `db/953_duzgun_variant.sql` (sonda `hazir_953 = t`), `canli_yoxla` 953 sətri `t`, sonra sayt. 953-süz yeni sayt köhnə görünüşə düşür (düzgün variant sətri çıxmır, hazır testin vərəqi açılmır) — xəta vermir.
+
+## GPT 16.12 — «Test yığ / Test ver» bir göndərmə yolu
+
+| # | Nə dəyişdi | Necə yoxlandı | Canlıda? |
+|---|---|---|---|
+| 1 | **Dövrə yoxdur.** Qrup → Test ver → «Yeni test hazırla» generatoru qrup ALICI kimi açır (sinif + Kimə = qrup, görünür, dəyişmək olar); yığılan test VƏRƏQDƏ açılır — suallar açıq, qrup seçili, müddət / son tarix / cəhd bir blokda, «Testi ver». Əvvəl `f.back` ilə Test ver siyahısına qayıdırdı (yığ → siyahı → «Vərəqi aç» → qrupu yenidən seç). | `e2e_ux1612` Y2 (360/390/1280), `e2e_gen` O | yox |
+| 2 | Test ver-in yuxarısında iki yol: «Yeni test hazırla» / «Hazır test seç» (siyahıya sürüşür). Altdakı «Yeni test yığ» kartı çıxdı. | `e2e_ux1612` Y1, `e2e_test_ver_secim` | yox |
+| 3 | Siyahı: ilk görünüşdə yalnız qrupun sinfinin verilməmiş hazır testləri; «Öz testləriniz · sinif» və «Bu qrupa verilib» ayrıca bağlı bölmə (itmir, açılır); daxili sürüşmə yoxdur. Hazır test yoxdursa öz testləri açıq. | `e2e_test_ver_secim` | yox |
+| 4 | «Suallara bax» (əvvəl «Vərəqi aç — adı dəyiş, sil» ikonu): formada düymə + sətirdə ikon; vərəq qrup (və tək şagird) seçili, suallar açıq açılır, son tarix / cəhd daşınır. Hazır testdə də (abunə və ya verilib — 953). | `e2e_ux1612` Y3, `e2e_test_ver_secim` G, `e2e_testsil` | yox |
+| 5 | Vərəq: qrupdan gəlinib, test başqa qrupa artıq verilibsə «Başqa qrupa da ver» bölməsi açıq gəlir (əvvəl «Testi ver» gizli qalırdı — yeni tapıntı). Test qrupun sinfindən YUXARIdırsa qrup özü seçilmir, səbəb yazılır (köhnə siyahı qaydası). | `e2e_ux1612` Y3 (390/360), `e2e_gen` P | yox |
+| 6 | Eyni test iki dəfə verilmir: vərəqdə həmin qrup «verilib» siyahısındadır (seçimdə yoxdur), Test ver-də «Bu qrupa verilib» bölməsində, seçiləndə forma yox; köhnə tapşırıq və nəticə qalır. | `e2e_ux1612` Y4 | yox |
+
+Dəyişməyənlər: 5 suallıq sürətli yol, hədəfli təkrar (seçilmiş şagirdlər), qlobal «Test yığ» (qrup seçilməyibsə vərəqdə açıq seçim). SQL yoxdur. Tam e2e 52/52.

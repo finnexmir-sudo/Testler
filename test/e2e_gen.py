@@ -682,23 +682,24 @@ with sync_playwright() as pw:
     ok(lv is not None and lv["c"] == "4", "testin sinfi en yuxaridir",
        lv and lv["c"])
 
-    print("O · Tapşırıq ekranından yeni test yığmaq (gediş-qayıdış)")
+    print("O · Tapşırıq ekranından yeni test: generator -> VƏRƏQ (siyahıya qayıtma dövrəsi yoxdur, GPT 16.12)")
     pg.goto(PANEL + "#/a/" + GID); pg.reload()
     pg.wait_for_selector("#btnGenHere", timeout=8000)
+    ok(pg.locator("#btnPickHere").count() == 1 and "Yeni test hazırla" in pg.inner_text("#btnGenHere"),
+       "yuxarıda iki yol: «Yeni test hazırla» / «Hazır test seç»")
+    ok(pg.eval_on_selector("#btnGenHere", "e => e.getBoundingClientRect().top") <
+       pg.eval_on_selector("#pick", "e => e.getBoundingClientRect().top"), "«Yeni test hazırla» siyahıdan yuxarıdadır")
     pg.click("#btnGenHere")
-    pg.wait_for_selector("#btnMake", timeout=8000)
+    pg.wait_for_selector("#btnMake", timeout=8000); pg.wait_for_timeout(800)
     ok(pg.url.endswith("#/gen"), "generator acilir", pg.url[-12:])
     ok(pg.locator("#gLevs .chip.on").inner_text() == "4",
        "qrupun sinfi avtomatik secilir",
        pg.locator("#gLevs .chip.on").all_inner_texts())
-    ok(pg.locator("#gAsg").count() == 0,
-       "qrup sahesi gizlidir - teyinati tapsiriq ekrani verecek")
-    ok("4-A qrupu" in pg.inner_text("#main"), "hara qayidacagi yazilir")
-    #  Sinif artiq secilidir - ipucu onu tekrar istememelidir
+    ok(pg.locator("#gAsg").count() == 1 and pg.eval_on_selector("#gAsg", "e => e.value") == GID,
+       "Kimə: həmin qrup (görünür, dəyişmək olar)")
+    ok("4-A qrupu" in pg.inner_text("#main"), "qrupun adı görünür")
     ok("fənn və sinif seçin" not in pg.inner_text("#main"),
        "ipucu hazir sinfi tekrar istemir")
-    ok("Mövzu seçmək üçün fənn seçin" in pg.inner_text("#main"),
-       "ipucu yalniz fenni isteyir")
     ok(pg.locator("#btnBack").inner_text().strip() == "Geri",
        "geri duymesi «Geri» yazir", pg.locator("#btnBack").inner_text())
 
@@ -711,92 +712,64 @@ with sync_playwright() as pw:
         "document.querySelector('#gPrev').innerText.indexOf('yoxlanılır') < 0 && "
         "document.querySelector('#gPrev').innerText.length > 5", timeout=8000)
     pg.click("#btnMake")
-    pg.wait_for_selector("#aList", timeout=10000)
-    ok(pg.url.endswith("#/a/" + GID), "tapsiriq ekranina QAYIDIR", pg.url[-20:])
-    ok("seçildi" in pg.inner_text("#pick .ok"), "bildiris cixir",
-       pg.inner_text("#pick .ok")[:60].replace("\n", " "))
+    pg.wait_for_selector("#pCls", timeout=10000); pg.wait_for_timeout(500)
     NEWT = db("""select id::text i from public.tests
                   where title = 'Tapsiriqdan yigilan test'""", one=True)
     ok(bool(NEWT), "test bazada yarandi")
-    ok(pg.input_value("#aTest") == NEWT["i"], "teze test siyahida SECILI gelir")
-    #  teyinat hele VERILMEYIB - son tarixi muellim ozu qoyur
+    ok(pg.url.endswith("#/t/" + NEWT["i"]), "VƏRƏQ açılır (Test ver siyahısına qayıtmır)", pg.url[-40:])
+    ok(pg.eval_on_selector("#qFold", "e => e.open") is True, "suallar açıq")
+    ok(pg.eval_on_selector("#pCls", "e => e.value") == GID, "qrup seçili gəlir (yenidən seçmək lazım deyil)")
+    ok(pg.locator("#pLimSel").count() == 1 and pg.locator("#pDate").count() == 1 and pg.locator("#pTry").count() == 1,
+       "müddət, son tarix, cəhd eyni blokda")
     ok(not db("select 1 ok from public.assignments where test_id = %s",
               (NEWT["i"],), one=True),
        "yigmaq tek basina tapsiriq vermir")
 
     print("O2 · Aşağı sinif üçün yığılan test də verilə bilir")
-    #  Birlikde danisilan sey: repetitor 8-ci sinfi hazirlayarken 5-in
-    #  materialini da vere bilsin.  Generator bunu buraxirdi, TEYINAT
-    #  ekrani ise DEQIQ beraberlik teleb edib kesirdi - isin yarisi
-    #  islemirdi (db/112).  Burada hemin yarini olcuruk.
+    pg.goto(PANEL + "#/a/" + GID + "/t"); pg.wait_for_selector("#btnGenHere", timeout=8000)
     pg.click("#btnGenHere")
     pg.wait_for_selector("#btnMake", timeout=8000)
-    #  qrup 4-cu sinifdir - 2-ci sinif seciriik (asagi)
-    pg.locator('#gLevs .chip.on').first.click()
-    pg.wait_for_function(
-        "() => document.querySelectorAll('#gLevs .chip.on').length === 0",
-        timeout=8000)
-    pg.locator('#gLevs [data-l="2"]').click()
-    pg.wait_for_function(
-        "() => document.querySelectorAll('#gLevs .chip.on').length === 1",
-        timeout=8000)
     pg.select_option("#gsub", "riyaziyyat")
     pg.wait_for_selector("#gsub", timeout=8000); pg.wait_for_timeout(500)
-    gen_sinif(pg, "2")   #  fenn secilende sinif secimi sifirlanir - sinif fennden SONRA
+    gen_sinif(pg, "2")
     pg.fill("#gCnt", "5"); pg.fill("#gTitle", "Ikinci sinif tekrari")
     pg.wait_for_function(
         "document.querySelector('#gPrev') && "
         "document.querySelector('#gPrev').innerText.indexOf('yoxlanılır') < 0 && "
         "document.querySelector('#gPrev').innerText.length > 5", timeout=10000)
     pg.click("#btnMake")
-    pg.wait_for_selector("#aList", timeout=10000)
-
+    pg.wait_for_selector("#pCls", timeout=10000); pg.wait_for_timeout(500)
     LOW = db("""select id::text i from public.tests
                  where title = 'Ikinci sinif tekrari'""", one=True)
     ok(bool(LOW), "asagi sinif testi bazada yarandi")
-    #  ESAS: siyahida OLMALIDIR - evvel "siyahiya dusmur" deyilirdi
-    opts = pg.locator("#aTest option").evaluate_all(
-        "els => els.map(e => e.value)")
-    ok(LOW["i"] in opts, "asagi sinif testi teyinat siyahisindadir",
-       len(opts))
-    ok(pg.locator("#pick .warn").count() == 0,
-       "xeberdarliq CIXMIR - test qebul olunur")
-    #  Sinif adi setirde gorunmelidir ki, muellim qarisdirmasin
+    ok(pg.eval_on_selector("#pCls", "e => e.value") == GID, "aşağı sinif testində də qrup seçili (təkrar üçün olar)")
+    ok(pg.locator("#pAsgMsg .warn").count() == 0, "xəbərdarlıq çıxmır")
+    #  Test ver siyahisinda da var (hazir test kimi secmek olur)
+    pg.goto(PANEL + "#/a/" + GID + "/t"); pg.wait_for_selector("#aList", timeout=10000); pg.wait_for_timeout(500)
+    opts = pg.locator("#aTest option").evaluate_all("els => els.map(e => e.value)")
+    ok(LOW["i"] in opts, "asagi sinif testi teyinat siyahisindadir", len(opts))
     lbl = pg.locator("#aTest option[value='" + LOW["i"] + "']").inner_text()
     ok("sinif" in lbl, "setirde testin sinfi yazilir", lbl)
-    #  Izah metni de artiq dogru olmalidir
-    #  ayrica izah yoxdur (UX yoxlamasi) - asagi sinif testinin sinfi
-    #  secim setrinin ozunde " · N-ci sinif" kimi yazilir
-    ok(any("sinif" in o for o in pg.locator("#aTest option").all_inner_texts()),
-       "asagi sinif testinin sinfi secim setrinde yazilir")
 
+    if pg.locator('#aList .tsec[data-sec="ownHere"][aria-expanded="false"]').count():
+        pg.click('#aList .tsec[data-sec="ownHere"]'); pg.wait_for_timeout(300)
     pg.click("#aList [data-t='" + NEWT["i"] + "']")
     pg.select_option("#aWho", "")
     pg.click("#btnAsg")
-    #  DIQQET: ".asg" gozlemek AZDIR - bu qrupda onsuz da teyinat var,
-    #  selektor derhal qayidir ve baza yoxlamasi yazidan EVVEL isleyir.
-    #  Konkret teze setri gozleyirik.
     pg.wait_for_function(
         "document.querySelector('#asgList') && "
         "document.querySelector('#asgList').innerText"
         ".indexOf('Tapsiriqdan yigilan test') >= 0", timeout=8000)
     ok(bool(db("select 1 ok from public.assignments where test_id = %s "
                "and class_id = %s", (NEWT["i"], GID), one=True)),
-       "«Tapsiriq ver» basilanda teyinat yazilir")
-
-    #  bildiris bir defelikdir - ekran yenilenende qalmamalidir
+       "«Testi ver» basilanda teyinat yazilir")
     pg.reload(); pg.wait_for_selector("#aList", timeout=8000)
     ok(pg.locator("#pick .ok").count() == 0, "bildiris bir defelikdir")
 
-    print("P · YUXARI sinif seçiləndə səbəb yazılır")
-    #  db/112-den sonra ASAGI sinifler qebul olunur - xeberdarliq yalniz
-    #  YUXARI sinif ucun dogrudur.  4-cu sinif qrupuna 5-ci sinif testi
-    #  yigiriq: siyahiya dusmemelidir, amma test ITMEMELI ve ekran
-    #  sebebi YAZMALIDIR ("yigdim, hara getdi?" olmasin).
+    print("P · YUXARI sinif: vərəqdə qrup özü seçilmir, səbəb yazılır")
     pg.click("#btnGenHere"); pg.wait_for_selector("#btnMake", timeout=8000)
     pg.select_option("#gsub", "riyaziyyat")
     pg.wait_for_selector("#gsub", timeout=8000); pg.wait_for_timeout(400)
-    #  4-cu sinfi soneduryub 5-ci sinfi yandiririq (YUXARI)
     if pg.locator("#gLevs .chip.on").count():
         pg.locator("#gLevs .chip.on").first.click()
         pg.wait_for_selector("#gLevs", timeout=8000); pg.wait_for_timeout(300)
@@ -808,27 +781,24 @@ with sync_playwright() as pw:
         "document.querySelector('#gPrev').innerText.indexOf('yoxlanılır') < 0 && "
         "document.querySelector('#gPrev').innerText.length > 5", timeout=8000)
     pg.click("#btnMake")
-    pg.wait_for_selector("#pick .warn", timeout=10000)
-    ok("YUXARI" in pg.inner_text("#pick .warn"), "sebeb izah olunur",
-       pg.inner_text("#pick .warn")[:70].replace("\n", " "))
-    ok("Aşağı siniflər olar" in pg.inner_text("#pick .warn"),
-       "asagi siniflerin oldugu da yazilir")
+    pg.wait_for_selector("#pCls", timeout=10000); pg.wait_for_timeout(500)
     MIS = db("""select id::text i from public.tests
                  where title = 'Yanlis sinifle yigilan'""", one=True)
     ok(bool(MIS), "test ITMIR - bazada durur")
-    ok(pg.input_value("#aTest") != (MIS or {}).get("i"),
-       "uygun olmayan test secili gelmir")
+    ok(pg.eval_on_selector("#pCls", "e => e.value") == "", "yuxarı sinif testində qrup özü seçilmir")
+    ok("YUXARI" in pg.inner_text("#pAsgMsg") and "Aşağı siniflər olar" in pg.inner_text("#pAsgMsg"),
+       "sebeb izah olunur", pg.inner_text("#pAsgMsg")[:90].replace("\n", " "))
 
     print("R · İmtina və niyyətin təmizlənməsi")
+    pg.goto(PANEL + "#/a/" + GID + "/t"); pg.wait_for_selector("#btnGenHere", timeout=8000)
     pg.click("#btnGenHere"); pg.wait_for_selector("#btnMake", timeout=8000)
-    pg.click("#btnBack"); pg.wait_for_selector("#aList", timeout=8000)
-    ok(pg.url.endswith("#/a/" + GID), "geri duymesi tapsiriq ekranina qaytarir",
-       pg.url[-20:])
-    #  niyyet silinir: adi "Test yig"dan girende qrup sahesi geri gelir
+    pg.click("#btnBack"); pg.wait_for_timeout(1500)
+    ok(GID in pg.url, "geri duymesi qrupa qaytarir", pg.url[-50:])
+    #  niyyet silinir: adi "Test yig"dan girende alici bos
     pg.goto(PANEL + "#/gen"); pg.reload()
-    pg.wait_for_selector("#gAsg", timeout=8000)
-    ok(pg.locator("#gAsg").count() == 1,
-       "adi girisde qrup sahesi geri gelir - niyyet yapismir")
+    pg.wait_for_selector("#gAsg", timeout=8000); pg.wait_for_timeout(800)
+    ok(pg.eval_on_selector("#gAsg", "e => e.value") == "",
+       "adi girisde alici «Heç kimə» - niyyet yapismir")
 
     br.close()
 

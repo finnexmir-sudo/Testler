@@ -132,27 +132,27 @@ try:
         print("E · İlk görünüş")
         heads = pg.eval_on_selector_all("#aList .tgh", "l => l.map(e => e.textContent)")
         ok(any("Hazır testlər" in h and "3-cü sinif" in h for h in heads), "başlıq «Hazır testlər · 3-cü sinif»", heads)
-        ok(any("Öz testləriniz" in h for h in heads), "öz testləri (bu sinif) açıq", heads)
+        #  GPT 16.12: ilk gorunusde yalniz bu sinfin VERILMEMIS hazir testleri; oz testleri ve verilmisler ayrica bagli
         secs = pg.locator("#aList .tsec")
         st = secs.all_inner_texts()
-        ok(secs.count() == 2 and "digər siniflər" in st[0] and "1" in st[0] and "Digər siniflər" in st[1] and "5" in st[1],
-           "iki bağlı bölmə: öz — digər siniflər (1), Digər siniflər (5)", st)
-        ok(row(pg, "Aşağı sinif testi").count() == 0 and row(pg, "Öz testim ikinci sinif").count() == 0,
-           "bağlı bölmələrin testləri görünmür")
-        ok(row(pg, "Öz testim üçüncü").count() == 1, "bu sinfin öz testi görünür")
+        keys = pg.eval_on_selector_all("#aList .tsec", "l => l.map(e => e.getAttribute('data-sec'))")
+        #  1280-də D addımı «Öz testim üçüncü»nü verir - 390-da o artıq «Bu qrupa verilib»dədir
+        exp = ["ownHere", "given", "ownOther", "lower"] if W == 1280 else ["given", "ownOther", "lower"]
+        ok(keys == exp, "bağlı bölmələr: öz (bu sinif), Bu qrupa verilib, öz — digər, Digər siniflər", (keys, st))
+        ok(row(pg, "Aşağı sinif testi").count() == 0 and row(pg, "Öz testim ikinci sinif").count() == 0
+           and row(pg, "Öz testim üçüncü").count() == 0 and row(pg, "Vurma cədvəli — 1").count() == 0,
+           "bağlı bölmələrin testləri ilk görünüşdə yoxdur")
+        ok(pg.eval_on_selector("#aList", "e => e.classList.contains('scroll')") is False, "siyahıda daxili sürüşmə yoxdur")
+        ok(pg.locator("#tvChoice #btnGenHere").count() == 1 and pg.locator("#tvChoice #btnPickHere").count() == 1,
+           "yuxarıda «Yeni test hazırla» / «Hazır test seç»")
         ok(secs.nth(0).bounding_box()["height"] >= 44, "bölmə düyməsi >= 44")
         n0 = pg.locator("#aList .trow").count()
 
-        print("A · Verilmiş test qalır")
+        print("A · Verilmiş test itmir - «Bu qrupa verilib» bölməsində")
+        pg.click('#aList .tsec[data-sec="given"]'); pg.wait_for_timeout(300)
         rv = row(pg, "Vurma cədvəli — 1")
-        ok(rv.count() == 1, "verilmiş test siyahıdadır")
+        ok(rv.count() == 1, "verilmiş test siyahıdadır (bölmə açılanda)")
         ok("Bu qrupa verilib" in rv.inner_text(), "«Bu qrupa verilib» yazılır", rv.inner_text().replace("\n", " | "))
-        here = pg.evaluate("""() => { var out = [], on = false;
-            document.querySelectorAll('#aList > *').forEach(function (e) {
-              if (e.classList.contains('tgh')) on = /Hazır testlər/.test(e.textContent);
-              else if (on && e.classList.contains('trw')) out.push(e.querySelector('b').textContent); });
-            return out; }""")
-        ok(here and here[-1] == "Vurma cədvəli — 1", "verilmiş test bölmənin sonundadır", here)
 
         print("B · Seçim")
         ok(pg.locator("#aGiven.hide").count() == 1 and pg.locator("#aForm:not(.hide)").count() == 1,
@@ -175,8 +175,18 @@ try:
         row(pg, "Qarışıq riyaziyyat — 1").locator(".trow").click(); pg.wait_for_timeout(200)
         ok(pg.locator("#aForm:not(.hide)").count() == 1 and pg.locator("#aGiven.hide").count() == 1, "başqa test seçəndə forma qayıdır")
 
+        if pg.locator('#aList .tsec[data-sec="given"][aria-expanded="true"]').count():
+            pg.click('#aList .tsec[data-sec="given"]'); pg.wait_for_timeout(200)
+        print("G · «Suallara bax» vərəqi qrup seçili, suallar açıq açır")
+        row(pg, "Qarışıq riyaziyyat — 1").locator(".trow").click(); pg.wait_for_timeout(200)
+        ok(pg.locator("#aPrev:not(.hide)").count() == 1 and pg.locator("#aPrev").bounding_box()["height"] >= 44, "«Suallara bax» görünür, ≥ 44 px")
+        pg.click("#aPrev"); pg.wait_for_selector("#qFold", timeout=20000); pg.wait_for_timeout(800)
+        ok(pg.eval_on_selector("#qFold", "e => e.open") is True, "vərəqdə suallar açıq")
+        ok(pg.eval_on_selector("#pCls", "e => e.value") == G, "vərəqdə qrup seçili gəlir")
+        pg.go_back(); pg.wait_for_selector("#aList .trow", timeout=15000); pg.wait_for_timeout(400)
+
         print("E · Bölmələr açılır / bağlanır")
-        pg.locator("#aList .tsec").nth(1).click(); pg.wait_for_timeout(300)
+        pg.locator('#aList .tsec[data-sec="lower"]').click(); pg.wait_for_timeout(300)
         ok(row(pg, "Aşağı sinif testi").count() == 5, "«Digər siniflər» açılır (5 test)")
         ok(pg.locator('#aList .tsec[data-sec="lower"]').get_attribute("aria-expanded") == "true", "aria-expanded true")
         pg.screenshot(path=SHOT + "/tv_%d_acik.png" % W, full_page=True)
@@ -186,6 +196,11 @@ try:
         ok(row(pg, "Öz testim ikinci sinif").count() == 1, "«Öz testləriniz — digər siniflər» açılır")
         pg.locator('#aList .tsec[data-sec="ownOther"]').click(); pg.wait_for_timeout(200)
 
+        #  butun bolmeler baglidir - ilk gorunusle muqayise ucun
+        for _ in range(5):
+            op = pg.locator('#aList .tsec[aria-expanded="true"]')
+            if not op.count(): break
+            op.first.click(); pg.wait_for_timeout(200)
         print("F · Axtarış bütün siniflərdə")
         if pg.locator("#aQ").count():
             ok("bütün siniflərdə" in (pg.get_attribute("#aQ", "placeholder") or ""), "axtarışın əhatəsi yazılıb")
@@ -203,6 +218,8 @@ try:
 
         if W == 1280:
             print("C · Bu mövzudan yeni test")
+            if pg.locator('#aList .tsec[data-sec="given"][aria-expanded="false"]').count():
+                pg.click('#aList .tsec[data-sec="given"]'); pg.wait_for_timeout(300)
             row(pg, "Vurma cədvəli — 1").locator(".trow").click(); pg.wait_for_timeout(200)
             pg.click("#aGivenGen"); pg.wait_for_selector("#gsub", timeout=20000); pg.wait_for_timeout(2500)
             ok(pg.evaluate("location.hash") == "#/gen", "generator açılır")
@@ -212,10 +229,12 @@ try:
 
             print("D · Yeni test verilir, köhnəsi yenə görünür")
             pick_open(pg, G)
+            pg.click('#aList .tsec[data-sec="ownHere"]'); pg.wait_for_timeout(300)
             row(pg, "Öz testim üçüncü").locator(".trow").click(); pg.wait_for_timeout(200)
             pg.click("#btnAsg"); pg.wait_for_timeout(2500)
             ok(pg.evaluate("location.hash") == "#/a/" + G, "verildi -> Tapşırıqlar")
             pick_open(pg, G)
+            pg.click('#aList .tsec[data-sec="given"]'); pg.wait_for_timeout(300)
             r3 = row(pg, "Öz testim üçüncü")
             ok(r3.count() == 1 and "Bu qrupa verilib" in r3.inner_text(), "yeni verilən test seçimdə qalır, «verilib»")
             ok(row(pg, "Vurma cədvəli — 1").count() == 1, "köhnə verilmiş test də qalır")

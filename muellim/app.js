@@ -8102,6 +8102,14 @@
         tapşırıq ver» qutusundadir.  Evvel hamisi eyni anda acilirdi -
         muellim «dağınıq» dedi.  Adi girisde (tesdiq yoxdur) secim aciqdir.  */
     var pickHtml =
+      /*  GPT 16.12: iki yol yuxarida - «Yeni test hazırla» (generator -> vereq, qrup secili) ve «Hazır test seç»
+          (asagidaki siyahi).  Evvel «Yeni test yığ» siyahi ve formanin ALTINDA idi.  */
+      '<div class="card tvch" id="tvChoice">' +
+        '<button type="button" class="btn go" id="btnGenHere">' + ic("gen") + "Yeni test hazırla</button>" +
+        '<button type="button" class="btn" id="btnPickHere">' + ic("doc") + "Hazır test seç</button>" +
+        '<p class="muted">Yeni test: mövzu və sual sayını seçirsiniz, suallara baxıb həmin yerdə verirsiniz. ' +
+          "Hazır test: aşağıdakı siyahıdan seçin.</p>" +
+      "</div>" +
       /*  "Yeni tapsiriq" yeni test yaratmaq kimi oxunurdu (canli sual).
           Burada hazir test secilib qrupa verilir - basliq ve bir cumle
           bunu deyir.  Y-de basliq zolaqdadir.  */
@@ -8117,16 +8125,6 @@
           "<li><b>Dərs məşqi</b> — test kitabının yerinə: «Məşq ver». Şagird hər cavabdan sonra düzünü görür; nəticəsi orta bala düşmür.</li>" +
         "</ul></details>" +
       '<div id="pick" class="card"><div class="skel">Testlər yüklənir…</div></div>' +
-      '<div class="spacer"></div>' +
-      /* Bu ekran test YARATMIR - hazir testi qrupa yoneldir.
-         Muellimler bunu qarisdirirdi: siyahida yalniz kohneler
-         gorunurdu, yenisini haradan yigmagi ekran demirdi. */
-      '<div class="card tight">' +
-        '<p class="muted" style="margin:0 0 12px">Uyğun test yoxdursa ' +
-          "yenisini yığın — hazır olan kimi bura qayıdıb seçilmiş gələcək.</p>" +
-        '<button class="btn wide" id="btnGenHere">' + ic("gen") +
-          "Yeni test yığ</button>" +
-      "</div>" +
       '<div class="spacer"></div>';
     var flashHtml = ASG_FLASH
       ? '<div id="asgFlash">' + asgShareBox(ASG_FLASH.title, ASG_FLASH.closes, ASG_FLASH.who) + "</div>" : "";
@@ -8305,6 +8303,11 @@
         .catch(function (e) { btn.disabled = false; $("hwErr").innerHTML = msg("err", fail(e)); });
     });
     on("btnGenHere", "click", function () { genForClass(g); });
+    on("btnPickHere", "click", function () {
+      var pk = $("pick"), ft = $("aQ") || (pk && pk.querySelector(".trow.on, .trow"));
+      if (pk && pk.scrollIntoView) pk.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (ft && ft.focus) ft.focus({ preventScroll: true });
+    });
     on("fp", "change", function () {
       var el = $("fp");
       var val = el.checked;
@@ -8543,8 +8546,12 @@
     //  sinifleri de elave edir (cox secim).
     var kod = levelCode(g.level_id);
     f.levels = kod ? [kod] : [];
-    f.back = g.id;
-    f.backName = g.name || "";
+    /*  GPT 16.12 (Sahib: «Test yığ / Test ver dolaşıqlığı»): evvel generator f.back ile Test ver SIYAHISINA
+        qayidirdi (yig -> siyahi -> «Vərəqi aç» -> qrupu yeniden sec dovresi).  Indi qrup ALICI kimi gedir
+        (UX-05 yolu, GEN_ENTRY): yigilan test vereqde acilir - suallar acıq, qrup secili, muddet / son tarix /
+        cehd eyni blokda, «Testi ver».  Generatorda «Kimə» gorunur, muellim deyise biler.  */
+    f.back = ""; f.backName = "";
+    GEN_ENTRY = { id: g.id, name: g.name || "" };
     //  951: verilmis testden - hemin fenn, sinif, fesiller secili
     if (from) {
       if (from.subject_slug) f.subject = from.subject_slug;
@@ -8554,7 +8561,7 @@
     nav("#/gen");
   }
   //  951: verilmis testin movzusundan YENI test - generator hemin fenn, sinif ve fesillerle acilir;
-  //  yigilan test tapsiriq ekranina SECILMIS qayidir (PICKNEW), kohne tapsiriq ve neticeleri toxunulmur
+  //  GPT 16.12: yigilan test vereqde acilir (qrup secili), kohne tapsiriq ve neticeleri toxunulmur
   function genFromTest(g, t) { genForClass(g, t); }
 
   /* Teyin edile bilen testler: sinife uygun olanlar */
@@ -8729,17 +8736,23 @@
           sinfidir (hazir + oz testleri bu sinifden); «Öz testləriniz — digər siniflər» ve «Digər
           siniflər» baglı bolmedir, basanda acilir.  Axtaris butun bolmelere baxir (tapilan
           bolme ozu acilir).  Secili test baglı bolmededirse (teze yigilan) - o bolme acilir.  */
+      /*  GPT 16.12: ilk gorunusde yalniz qrupun sinfinin VERILMEMIS hazir testleri acıqdir.  Oz testleri
+          (bu sinif) ayrica bagli bolme - cox ve eyniadli olur; bu qrupa verilmisler ayrica «Bu qrupa verilib»
+          bolmesinde (itmir, ehtiyacla acilir).  Axtaris hamisina baxir.  */
       function split4(rows) {
-        var g3 = split3(rows);
+        var nv = rows.filter(function (t) { return !t.assigned; });
+        var g3 = split3(nv);
         return {
           here: g3.here,
           ownHere: g3.own.filter(function (t) { return !gl || !t.level || String(t.level) === gl; }),
+          given: rows.filter(function (t) { return !!t.assigned; }),
           ownOther: g3.own.filter(function (t) { return gl && t.level && String(t.level) !== gl; }),
           lower: g3.lower
         };
       }
       var SECL = [["here", gl ? "Hazır testlər · " + gl : "Hazır testlər", false],
-                  ["ownHere", gl ? "Öz testləriniz · " + gl : "Öz testləriniz", false],
+                  ["ownHere", gl ? "Öz testləriniz · " + gl : "Öz testləriniz", true],
+                  ["given", "Bu qrupa verilib", true],
                   ["ownOther", "Öz testləriniz — digər siniflər", true],
                   ["lower", "Digər siniflər", true]];
       var SOPEN = {};
@@ -8751,21 +8764,23 @@
           "<span><b>" + esc(String(t.title || "")) + "</b><small>" +
           (t.assigned ? '<em class="tvb">Bu qrupa verilib</em>' : "") +
           esc(metaOf(t, hideSub)) + "</small></span></button>" +
-          (t.mine ? '<a class="tgo" href="#/t/' + esc(t.id) + '" title="Vərəqi aç — adı dəyiş, sil">' +
-                      ic("pen") + "</a>" : "") +
+          //  GPT 16.12: kecidin adi meqsedini desin - «Suallara bax» (vereq qrup secili acilir)
+          (t.mine || (ACC && ACC.plan) ? '<a class="tgo" href="#/t/' + esc(t.id) + '" data-tq="' + esc(t.id) + '" title="Suallara bax" aria-label="Suallara bax — ' +
+                      esc(String(t.title || "")) + '">' + ic("doc") + "</a>" : "") +
         "</div>";
       }
       function listHtml(rows, hideSub, cur, q) {
         if (!rows.length) return '<p class="muted tnone">' + (q ? "Bütün siniflərdə axtarıldı — uyğun test yoxdur." : "Uyğun test yoxdur.") + "</p>";
         var g4 = split4(rows);
-        //  qrupun sinfinde hec ne yoxdursa - baglı bolme yoxdur, hamisi acıq
+        //  qrupun sinfinde hazir test yoxdursa - oz testleri (bu sinif) acıq; hec ne yoxdursa hamisi acıq
         var noHere = !g4.here.length && !g4.ownHere.length;
+        var noBank = !g4.here.length && !!g4.ownHere.length;
         return SECL.map(function (x) {
           var l = g4[x[0]];
           if (!l.length) return "";
           var has = l.some(function (t) { return t.id === cur; });
-          var open = !x[2] || noHere || !!q || SOPEN[x[0]] || has;
-          if (!x[2] || noHere) {
+          var open = !x[2] || noHere || !!q || SOPEN[x[0]] || has || (noBank && x[0] === "ownHere");
+          if (!x[2] || noHere || (noBank && x[0] === "ownHere")) {
             return '<div class="tgh">' + esc(x[1]) + "</div>" + l.map(function (t) { return rowHtml(t, hideSub, cur); }).join("");
           }
           return '<button type="button" class="tsec' + (open ? " open" : "") + '" data-sec="' + x[0] + '" aria-expanded="' + open + '">' +
@@ -8817,14 +8832,23 @@
         '<p class="muted" style="margin:-8px 0 14px">Son tarix boş qalsa, ' +
           "tapşırıq siz götürənə qədər açıq qalır" +
           (students.length ? "; tək şagird seçsəniz onu yalnız o görəcək." : ".") + "</p>" +
+        '<p class="muted" style="margin:-8px 0 14px">Test müddəti testin özünə aiddir — öz testinizdə «Suallara bax» → vərəqdə seçilir.</p>' +
         '<div id="aErr"></div>' +
-        '<button class="btn go" id="btnAsg">' + ic("plus") + asgBtnLabel() + "</button>" +
+        '<div class="aacts"><button class="btn go" id="btnAsg">' + ic("plus") + asgBtnLabel() + "</button>" +
+          '<a class="btn" id="aPrev" href="#">' + ic("doc") + "Suallara bax</a></div>" +
         "</div>";
       function byId(id) { return free.filter(function (t) { return t.id === id; })[0] || null; }
       //  secilmis testin veziyyeti: verilibse forma gizlenir, neticeler + yeni test gorunur
       function pickState() {
         var t = byId(($("aTest") || {}).value), gv = $("aGiven"), fm = $("aForm");
         if (!gv || !fm) return;
+        //  GPT 16.12: «Suallara bax» secilmis testin vereqini acir (oz testi ve ya abune - hazir test oxunur, 953)
+        var ap = $("aPrev");
+        if (ap) {
+          var can = t && (t.mine || (ACC && ACC.plan));
+          ap.classList.toggle("hide", !can);
+          if (can) ap.setAttribute("href", "#/t/" + t.id);
+        }
         if (!t || !t.assigned) { gv.classList.add("hide"); fm.classList.remove("hide"); return; }
         gv.innerHTML = '<p><b>Bu test bu qrupa artıq verilib.</b> Nəticələr qalır; eyni testi ikinci dəfə vermək olmur — ' +
             "təkrar üçün bu mövzudan yeni test yığın.</p>" +
@@ -8848,13 +8872,13 @@
         var rows = rowsOf(PSUB, q);
         //  secili test suzgecden kenarda qalibsa - ACIQ bolmenin ilk VERILMEMIS testini sec
         if (!rows.filter(function (t) { return t.id === sel.value; }).length) {
-          var g4 = split4(rows), vis = q || (!g4.here.length && !g4.ownHere.length) ? rows : g4.here.concat(g4.ownHere);
+          var g4 = split4(rows), vis = q || (!g4.here.length && !g4.ownHere.length) ? rows : (g4.here.length ? g4.here : g4.ownHere);
           var fr = vis.filter(function (t) { return !t.assigned; })[0] || vis[0] || null;
           sel.value = fr ? fr.id : "";
         }
         box2.innerHTML = listHtml(rows, !!PSUB || subsAll.length < 2, sel.value, q);
-        //  951: qutu yalniz GORUNEN setir coxdursa surusur - baglı bolmeler qısa siyahida gizlenmesin
-        box2.classList.toggle("scroll", box2.querySelectorAll(".trow").length > 7);
+        //  GPT 16.12: daxili surusme YOXDUR (sehife + siyahi iki surusme idi) - bolmeler bagli oldugu ucun siyahi qisadir
+        box2.classList.remove("scroll");
         pickState();
         var onr = box2.querySelector(".trow.on");
         if (onr && first && box2.classList.contains("scroll") && onr.scrollIntoView) {
@@ -8875,6 +8899,8 @@
           if (ns && ns.focus) ns.focus();
           return;
         }
+        var tq = ev.target.closest("[data-tq]");
+        if (tq) { paperFromGroup(tq.getAttribute("data-tq")); return; }
         var r = ev.target.closest("[data-t]");
         if (!r || !$("aTest")) return;
         $("aTest").value = r.getAttribute("data-t");
@@ -8901,6 +8927,15 @@
         }
       }
       on("btnAsg", "click", function () { doAssign(g); });
+      //  GPT 16.12: vereqe QRUP konteksti ile kec - qrup (ve tek sagird) secili, suallar acıq; son tarix/cehd dasinir
+      function paperFromGroup(tid) {
+        var who = ($("aWho") || {}).value || "";
+        PSEND = { test: tid, cls: g.id, stu: who, stus: null };
+        PDRAFT = { test: tid, cls: g.id, who: who, many: [], date: ($("aDate") || {}).value || "",
+                   tries: ($("aTry") || {}).value || "" };
+        PQOPEN = tid;
+      }
+      on("aPrev", "click", function () { var t = byId(($("aTest") || {}).value); if (t) paperFromGroup(t.id); });
       //  GPT 10.12 audit: son tarix sozle (vereqdeki pDate ile eyni)
       var aDateShow = function () {
         var el = $("aDateTxt"), v = ($("aDate") || {}).value;
@@ -12035,6 +12070,8 @@
         Indi muddet gonderme blokundadir (Son tarix ve Cəhd sayı yaninda), secim serverde yazilir, vereq
         yeniden cizilmir.  Forma yoxdursa (test butun qruplara verilib) secim Digər əməliyyatlar-da qalir.  */
     var formShown = !diag && freeCls.length > 0;
+    var preCls = (PSEND_T && PSEND_T.cls) || (PDRAFT && PDRAFT.test === t.id && PDRAFT.cls) || "";
+    var preOpen = !!preCls && freeCls.some(function (c) { return c.id === preCls; });
     //  953: hazir (platforma) test yalniz oxunur - ad, muddet, yeniden yig, sil yoxdur (kohne bazada 'own' yoxdur - oz test sayilir)
     var own = t.own !== false;
     var LIMS = [0, 5, 10, 15, 20, 30, 45, 60, 90];
@@ -12180,7 +12217,8 @@
               //  08.10 (istifadeci): tapsiriq artiq verilibse forma «casdirici» idi - indi BAGLI «Başqa qrupa da ver»
               //  (xeta halinda aciq qalir: muellim ozu vermeli olur)
               ? (!xeta
-                  ? '<details class="fold pother"><summary>Başqa qrupa da ver</summary>'
+                  //  GPT 16.12: qrupdan gelinib (PSEND_T / PDRAFT) ve hemin qrup hele verilmeyib - bolme ACIQ, yoxsa «Testi ver» gizli qalirdi
+                  ? '<details class="fold pother"' + (preOpen ? " open" : "") + '><summary>Başqa qrupa da ver</summary>'
                   : '<p class="muted" style="margin:0 0 10px"><b>Başqa qrupa da vermək üçün:</b></p>')
               : "") +
             //  UX-06: evvel QRUP, sonra «Kimə» (sagird siyahisi qrupdan asilidir)
@@ -12417,6 +12455,18 @@
     fillWho();
     //  26.10: Test yigda secilen alici + son tarix 7 gun (evvel tapsiriq derhal bu qayda ile verilirdi)
     var ps = PSEND_T; PSEND_T = null;
+    /*  GPT 16.12: qrupdan gelen yeni test vereqde qrup SECILI acilir.  Istisna: test qrupun sinfinden YUXARIDIR -
+        evvel bele test Test ver siyahisina dusmurdu ve sebebi yazilirdi; indi qrup ozu secilmir, sebeb yazilir,
+        muellim isterse ozu secir (asagi sinif testi olar - tekrar ucun).  */
+    var psC = ps && ps.cls ? freeCls.filter(function (c) { return c.id === ps.cls; })[0] : null;
+    var tCode = (LEVELS || []).filter(function (l) { return l.name === t.level; }).map(function (l) { return Number(l.code); })[0];
+    var cCode = psC ? Number(levelCode(psC.level_id)) : NaN;
+    if (psC && tCode && cCode && tCode > cCode) {
+      if ($("pAsgMsg")) $("pAsgMsg").innerHTML = msg("warn", "Bu test " + (t.level || "") + " üçündür, «" + (psC.name || "") +
+        "» qrupu isə " + (levelName(psC.level_id) || "aşağı sinif") + " — YUXARI sinif. Qrup özü seçilmədi; vermək istəyirsinizsə, " +
+        "yuxarıdan özünüz seçin. Aşağı siniflər olar (təkrar üçün).");
+      ps = null;
+    }
     if (ps && ps.cls && $("pCls") && freeCls.some(function (c) { return c.id === ps.cls; })) {
       $("pCls").value = ps.cls; fillWho();
       var w = $("pWho"), many = ps.stus && ps.stus.length > 1;
