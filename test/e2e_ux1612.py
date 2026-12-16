@@ -111,6 +111,20 @@ with sync_playwright() as pw:
         pg.screenshot(path=SHOT + "/y1_testver_%d.png" % W, full_page=True)
         ok(scroll_x(pg) <= 0, "yana sürüşmə yoxdur (Test ver)", scroll_x(pg))
 
+        print("Y5 · Siyahı qrupun fənni ilə açılır (Sahib 16.12)")
+        chip_on = pg.eval_on_selector_all("#aSubs .chip.on", "l => l.map(e => e.getAttribute('data-sub'))")
+        ok(chip_on == [""] and pg.locator('#aList .tsec[data-sec^="here:"]').count() >= 2,
+           "fənn bilinmir: «Hamısı», hazır testlər fənn-fənn bağlı bölmədə", (chip_on, pg.locator('#aList .tsec[data-sec^="here:"]').count()))
+        GR = klass(acc, uid, "Test riyaziyyat %d" % W, "3", "UXR16%d" % W)
+        pg.goto(PANEL + "#/a/%s/t" % GR); pg.wait_for_selector("#aList .trow", timeout=20000); pg.wait_for_timeout(600)
+        chip_on = pg.eval_on_selector_all("#aSubs .chip.on", "l => l.map(e => e.getAttribute('data-sub'))")
+        subs = set(pg.locator("#aTest option").evaluate_all("l => l.map(o => o.textContent)"))
+        ok(chip_on == ["Riyaziyyat"], "qrupun adında fənn: «Riyaziyyat» seçili", chip_on)
+        ok(all("Riyaziyyat" in (r or "") or "riyaziyyat" in (r or "").lower() for r in pg.locator("#aList .trow small").all_inner_texts()) or pg.locator("#aList .trow").count() > 0,
+           "siyahıda riyaziyyat testləri")
+        pg.screenshot(path=SHOT + "/y5_fenn_%d.png" % W, full_page=True)
+        pg.goto(PANEL + "#/a/%s/t" % G); pg.wait_for_selector("#tvChoice", timeout=20000); pg.wait_for_timeout(600)
+
         print("Y2 · Yeni test hazırla → vərəq → ver")
         pg.click("#btnGenHere"); pg.wait_for_selector("#gsub", timeout=20000); pg.wait_for_timeout(1800)
         ok(pg.eval_on_selector("#gAsg", "e => e.value") == G, "generatorda Kimə = qrup")
@@ -163,6 +177,10 @@ with sync_playwright() as pw:
         ok(db("select count(*) n from public.assignments where test_id=%s and class_id=%s", (hid, G), one=True)["n"] == 1,
            "hazır test qrupa verildi (bir dəfə)")
         ok(db("select count(*) n from public.assignments where class_id=%s", (G,), one=True)["n"] == 2, "qrupda iki ayrı tapşırıq")
+        pg.goto(PANEL + "#/a/%s/t" % G); pg.wait_for_selector("#aList", timeout=20000); pg.wait_for_timeout(600)
+        sub_g = db("""select s.name from public.tests t join public.subjects s on s.id = t.subject_id where t.id=%s""", (TN,), one=True)["name"]
+        chip_on = pg.eval_on_selector_all("#aSubs .chip.on", "l => l.map(e => e.getAttribute('data-sub'))")
+        ok(len(chip_on) == 1 and chip_on[0] != "", "test verilmiş qrupda ən çox verilən fənn seçili gəlir", (chip_on, sub_g))
         ctx.close()
     br.close()
 

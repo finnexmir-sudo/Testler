@@ -118,30 +118,34 @@ with sync_playwright() as pw:
     #  Fenn dugmeleri ve axtaris siyahini suzur (canli sikayet: qarisiq).
     #  Secim <select> deyil - sehifenin icindeki setirlerdir (#aList).
     rows = pg.locator("#aList .trow")
-    ok(rows.count() == n, "siyahi setirleri gizli select ile eynidir", (rows.count(), n))
-    ok(rows.first.get_attribute("class").find("on") >= 0, "ilk test secili gelir")
+    #  Sahib 16.12: qrupun fenni bilinmirse «Hamısı» - bu sinfin hazir testleri FENN-FENN bagli bolmede
+    secs = pg.locator('#aList .tsec[data-sec^="here:"]')
+    ok(secs.count() >= 2 and 0 < rows.count() < n, "Hamısı: hazır testlər fənn-fənn bağlı bölmədə (siyahı qısa)", (secs.count(), rows.count(), n))
+    ok(pg.locator("#aList .trow.on").count() == 1, "ilk test secili gelir (bolmesi acıq)")
     ok("sual" in rows.first.inner_text(), "setirde sual sayi var", rows.first.inner_text())
     if pg.locator("#aSubs").count():
         chips = pg.locator("#aSubs .chip")
         ok(chips.count() >= 3, "fenn dugmeleri: Hamisi + fennler", chips.count())
         chips.nth(1).click()
         m = rows.count()
-        ok(0 < m < n, "fenn secilende siyahi qisalir", (m, n))
+        ok(0 < m < n and pg.locator('#aList .tsec[data-sec^="here:"]').count() == 0, "fenn secilende yalniz o fennin testleri, bolmesiz", (m, n))
         ok(pg.locator("#aList .trow.on").count() == 1, "suzgecden sonra da bir test secilidir")
         ok(pg.input_value("#aTest") == pg.locator("#aList .trow.on").get_attribute("data-t"),
            "secili setir gizli select ile uygundur")
         chips.nth(0).click()
-        ok(rows.count() == n, "Hamisi - siyahi qayidir")
+        ok(pg.locator('#aList .tsec[data-sec^="here:"]').count() >= 2, "Hamisi - fenn bolmeleri qayidir")
     if pg.locator("#aQ").count():
         pg.fill("#aQ", "vurma")
         vs = rows.all_inner_texts()
         ok(vs and all("Vurma" in v for v in vs), "axtaris yalniz uygun testleri saxlayir", vs[:2])
         pg.fill("#aQ", "")
-        ok(rows.count() == n, "axtaris silinende siyahi qayidir")
+        ok(pg.locator('#aList .tsec[data-sec^="here:"]').count() >= 2, "axtaris silinende ilk gorunus qayidir")
 
     print("B · Tapşırıq vermək")
     lbl = [t for t in pg.locator("#aTest option").all_inner_texts()
            if "Vurma cədvəli" in t][0]
+    if pg.locator("#aQ").count(): pg.fill("#aQ", "Vurma cədvəli")
+    elif pg.locator('#aSubs .chip[data-sub="Riyaziyyat"]').count(): pg.click('#aSubs .chip[data-sub="Riyaziyyat"]'); pg.wait_for_timeout(200)
     pg.click("#aList [data-t='" + pg.evaluate("l => Array.from(document.querySelectorAll('#aTest option')).filter(o => o.textContent === l)[0].value", lbl) + "']")
     day = (datetime.date.today() + datetime.timedelta(days=7)).isoformat()
     pg.fill("#aDate", day)

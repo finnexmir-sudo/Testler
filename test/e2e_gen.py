@@ -766,7 +766,7 @@ with sync_playwright() as pw:
     pg.reload(); pg.wait_for_selector("#aList", timeout=8000)
     ok(pg.locator("#pick .ok").count() == 0, "bildiris bir defelikdir")
 
-    print("P · YUXARI sinif: vərəqdə qrup özü seçilmir, səbəb yazılır")
+    print("P · YUXARI sinif: vərəqdə xəbərdarlıq, qrup seçili qalır")
     pg.click("#btnGenHere"); pg.wait_for_selector("#btnMake", timeout=8000)
     pg.select_option("#gsub", "riyaziyyat")
     pg.wait_for_selector("#gsub", timeout=8000); pg.wait_for_timeout(400)
@@ -785,9 +785,9 @@ with sync_playwright() as pw:
     MIS = db("""select id::text i from public.tests
                  where title = 'Yanlis sinifle yigilan'""", one=True)
     ok(bool(MIS), "test ITMIR - bazada durur")
-    ok(pg.eval_on_selector("#pCls", "e => e.value") == "", "yuxarı sinif testində qrup özü seçilmir")
-    ok("YUXARI" in pg.inner_text("#pAsgMsg") and "Aşağı siniflər olar" in pg.inner_text("#pAsgMsg"),
-       "sebeb izah olunur", pg.inner_text("#pAsgMsg")[:90].replace("\n", " "))
+    ok(pg.eval_on_selector("#pCls", "e => e.value") == GID, "qrup (müəllimin seçimi) seçili qalır")
+    ok("YUXARI" in pg.inner_text("#pAsgMsg") and "Diqqət" in pg.inner_text("#pAsgMsg"),
+       "yuxarı sinif xəbərdarlığı yazılır", pg.inner_text("#pAsgMsg")[:90].replace("\n", " "))
 
     print("R · İmtina və niyyətin təmizlənməsi")
     pg.goto(PANEL + "#/a/" + GID + "/t"); pg.wait_for_selector("#btnGenHere", timeout=8000)

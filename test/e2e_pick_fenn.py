@@ -121,6 +121,9 @@ with sync_playwright() as pw:
                where t.title like 'Azərbaycan dili%%' limit 3""", (tid,))
         db("update public.accounts set subjects = '{riyaziyyat}' where id=%s::uuid", (acc,))
         ctx, pg = ac(br, GA)
+        #  16.12: oz testleri ayrica bagli bolmededir
+        if pg.locator('#aList .tsec[data-sec="ownHere"][aria-expanded="false"]').count():
+            pg.click('#aList .tsec[data-sec="ownHere"]'); pg.wait_for_timeout(300)
         ok("Öz tarix testim" in pg.inner_text("#aList"), "D · oz testi basqa fennde olsa da siyahidadir")
         ctx.close()
     else:

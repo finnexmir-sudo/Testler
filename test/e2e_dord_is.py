@@ -227,8 +227,8 @@ with sync_playwright() as pw:
     pg.click("#btnBack"); pg.wait_for_selector("#pick .trow", timeout=20000)
     ok(pg.url.endswith("#/a/" + GA + "/t"), "generatordan «Geri» «Test ver» sehifesine qaytarir", pg.url[-20:])
     n0 = db("select count(*) n from public.assignments where class_id=%s::uuid", (GA,), one=True)["n"]
-    tid = pg.evaluate("""() => { var o = Array.from(document.querySelectorAll('#aTest option')).map(x => x.value).filter(Boolean);
-                               return o.length ? o[o.length-1] : '' }""")
+    #  16.12: siyahi bolmelidir - GORUNEN son setir secilir
+    tid = pg.locator("#pick .trw:not(.given) .trow").last.get_attribute("data-t")
     pg.click("#pick [data-t='" + tid + "']")
     pg.click("#btnAsg"); pg.wait_for_selector("#asgFlash", timeout=20000); pg.wait_for_timeout(1200)
     ok(db("select count(*) n from public.assignments where class_id=%s::uuid", (GA,), one=True)["n"] == n0 + 1,
@@ -307,8 +307,8 @@ with sync_playwright() as pw:
     pg.screenshot(path="/tmp/claude-0/is_C_baxis_telefon.png", full_page=False)
     pg.click("#btnAsgT"); pg.wait_for_selector("#pick .trow", timeout=20000)
     ok(scroll_x(pg) <= 1, "«Test ver» telefonda yana surusmur", scroll_x(pg))
-    tid = pg.evaluate("""() => { var o = Array.from(document.querySelectorAll('#aTest option')).map(x => x.value).filter(Boolean);
-                               return o.length ? o[0] : '' }""")
+    #  16.12: siyahi bolmelidir - GORUNEN, verilmemis ilk setir secilir
+    tid = pg.locator("#pick .trw:not(.given) .trow").first.get_attribute("data-t")
     pg.click("#pick [data-t='" + tid + "']")
     pg.click("#btnAsg"); pg.wait_for_selector("#asgFlash", timeout=20000); pg.wait_for_timeout(1200)
     ok(scroll_x(pg) <= 1, "tapsiriq sehifesi telefonda yana surusmur", scroll_x(pg))

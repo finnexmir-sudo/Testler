@@ -93,6 +93,7 @@ with sync_playwright() as pw:
     pg.wait_for_function("document.querySelectorAll('#aTest option').length > 0", timeout=15000)
     opts = pg.locator("#aTest option").all_inner_texts()
     lbl = next(o for o in opts if "Vurma cədvəli" in o)
+    if pg.locator('#aSubs .chip[data-sub="Riyaziyyat"]').count(): pg.click('#aSubs .chip[data-sub="Riyaziyyat"]'); pg.wait_for_timeout(200)
     pg.click("#aList [data-t='" + pg.evaluate("l => Array.from(document.querySelectorAll('#aTest option')).filter(o => o.textContent === l)[0].value", lbl) + "']"); pg.click("#btnAsg")
     pg.wait_for_selector(".asg", timeout=15000)
     #  tapsiriqdan sonra hazir WhatsApp metni

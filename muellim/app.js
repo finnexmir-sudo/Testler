@@ -8779,6 +8779,24 @@
           var l = g4[x[0]];
           if (!l.length) return "";
           var has = l.some(function (t) { return t.id === cur; });
+          //  Sahib 16.12: «Hamısı» secilibse bu sinfin hazir testleri FENN-FENN bagli bolmede (sayla)
+          if (x[0] === "here" && !hideSub && !q) {
+            var bySub = {}, subOrd = [];
+            l.forEach(function (t) {
+              var sx = String(t.subject || "Digər");
+              if (!bySub[sx]) { bySub[sx] = []; subOrd.push(sx); }
+              bySub[sx].push(t);
+            });
+            if (subOrd.length > 1) {
+              return '<div class="tgh">' + esc(x[1]) + "</div>" + subOrd.map(function (sx) {
+                var k = "here:" + sx, lx = bySub[sx];
+                var op = !!SOPEN[k] || lx.some(function (t) { return t.id === cur; });
+                return '<button type="button" class="tsec' + (op ? " open" : "") + '" data-sec="' + esc(k) + '" aria-expanded="' + op + '">' +
+                    "<span>" + esc(sx) + ' <i class="tsn">' + lx.length + "</i></span>" + ic("right", "ar") + "</button>" +
+                  (op ? lx.map(function (t) { return rowHtml(t, hideSub, cur); }).join("") : "");
+              }).join("");
+            }
+          }
           var open = !x[2] || noHere || !!q || SOPEN[x[0]] || has || (noBank && x[0] === "ownHere");
           if (!x[2] || noHere || (noBank && x[0] === "ownHere")) {
             return '<div class="tgh">' + esc(x[1]) + "</div>" + l.map(function (t) { return rowHtml(t, hideSub, cur); }).join("");
@@ -8788,14 +8806,34 @@
             (open ? l.map(function (t) { return rowHtml(t, hideSub, cur); }).join("") : "");
         }).join("");
       }
-      var PSUB = "";
+      /*  Sahib 16.12 (sekil): qrupun fenni yoxdur - «Hazır testlər · 5-ci sinif» BUTUN fenlerin ~30 testini
+          acirdi, «Testi ver» uzun siyahinin altinda qalirdi.  Indi siyahi susmaya gore qrupun FENNI ile acilir:
+          bu qrupa en cox verilmis testlerin fenni; hele test verilmeyibse - qrupun adinda fenn adi varsa o
+          («test riyaziyyat»).  Bilinmirse «Hamısı» qalir, amma hazir testler fenn-fenn BAGLI bolmededir.  */
+      function defSub() {
+        //  teze yigilmis / secili gelen test - onun fenni (secim itmesin)
+        var nt = isNew ? free.filter(function (t) { return t.id === neu; })[0] : null;
+        if (nt && nt.subject) return String(nt.subject);
+        var cnt = {}, best = "", bn = 0;
+        free.forEach(function (t) {
+          if (!t.assigned || !t.subject) return;
+          cnt[t.subject] = (cnt[t.subject] || 0) + 1;
+          if (cnt[t.subject] > bn) { bn = cnt[t.subject]; best = t.subject; }
+        });
+        if (best) return best;
+        var gn = azKicik(String(g.name || ""));
+        return subsAll.filter(function (sx) { return gn.indexOf(azKicik(sx)) >= 0; })[0] || "";
+      }
+      var PSUB = subsAll.length > 1 ? defSub() : "";
+      //  hemin fennde verilmemis test qalmayibsa - «Hamısı» (bos siyahi gostermeyek)
+      if (PSUB && !free.some(function (t) { return !t.assigned && String(t.subject || "") === PSUB; })) PSUB = "";
       box.innerHTML = note +
         '<label for="aTest">Test</label>' +
         (subsAll.length > 1
           ? '<div class="chips subpick pickf" id="aSubs">' +
-            '<button type="button" class="chip on" data-sub="">Hamısı</button>' +
+            '<button type="button" class="chip' + (PSUB ? "" : " on") + '" data-sub="">Hamısı</button>' +
             subsAll.map(function (sx) {
-              return '<button type="button" class="chip" data-sub="' + esc(sx) + '">' +
+              return '<button type="button" class="chip' + (PSUB === sx ? " on" : "") + '" data-sub="' + esc(sx) + '">' +
                 esc(sx) + "</button>";
             }).join("") + "</div>"
           : "") +
@@ -11152,7 +11190,8 @@
     on("btnBack", "click", function () {
       //  imtina: geri qayidis niyyetini de temizleyirik
       if (f.back) { var gid = f.back; f.back = ""; f.backName = ""; goTo("#/a/" + gid + (YENI ? "/t" : "")); return; }
-      if (f.fromG) { var g0 = f.fromG; f.asg = ""; f.fromG = ""; f.fromName = ""; goTo("#/g/" + g0); return; }
+      //  GPT 16.12: haradan gelibse ora (Test ver ve ya qrup) - evvel hemise qrupun ozune aparirdi
+      if (f.fromG) { var g0 = f.fromG; f.asg = ""; f.fromG = ""; f.fromName = ""; goBack("#/g/" + g0); return; }
       goBack("#/");
     });
     on("gRemOff", "click", function (e) {
@@ -12455,17 +12494,16 @@
     fillWho();
     //  26.10: Test yigda secilen alici + son tarix 7 gun (evvel tapsiriq derhal bu qayda ile verilirdi)
     var ps = PSEND_T; PSEND_T = null;
-    /*  GPT 16.12: qrupdan gelen yeni test vereqde qrup SECILI acilir.  Istisna: test qrupun sinfinden YUXARIDIR -
-        evvel bele test Test ver siyahisina dusmurdu ve sebebi yazilirdi; indi qrup ozu secilmir, sebeb yazilir,
-        muellim isterse ozu secir (asagi sinif testi olar - tekrar ucun).  */
+    /*  GPT 16.12: qrupdan gelen yeni test vereqde qrup SECILI acilir.  Test qrupun sinfinden YUXARIDIRSA
+        (evvel bele test Test ver siyahisina dusmurdu) - qrup secili qalir, xeberdarliq yazilir.  */
     var psC = ps && ps.cls ? freeCls.filter(function (c) { return c.id === ps.cls; })[0] : null;
     var tCode = (LEVELS || []).filter(function (l) { return l.name === t.level; }).map(function (l) { return Number(l.code); })[0];
     var cCode = psC ? Number(levelCode(psC.level_id)) : NaN;
+    //  qrup muellimin oz secimidir (generatorda «Kimə» gorunurdu) - SECILI qalir, yalniz xeberdarliq yazilir
     if (psC && tCode && cCode && tCode > cCode) {
-      if ($("pAsgMsg")) $("pAsgMsg").innerHTML = msg("warn", "Bu test " + (t.level || "") + " üçündür, «" + (psC.name || "") +
-        "» qrupu isə " + (levelName(psC.level_id) || "aşağı sinif") + " — YUXARI sinif. Qrup özü seçilmədi; vermək istəyirsinizsə, " +
-        "yuxarıdan özünüz seçin. Aşağı siniflər olar (təkrar üçün).");
-      ps = null;
+      if ($("pAsgMsg")) $("pAsgMsg").innerHTML = msg("warn", "Diqqət: bu test " + (t.level || "") + " üçündür, «" + (psC.name || "") +
+        "» qrupu isə " + (levelName(psC.level_id) || "aşağı sinif") + " — YUXARI sinif testi. Bilərəkdən verirsinizsə, «" +
+        asgBtnLabel() + "» basın; yoxsa başqa qrup seçin.");
     }
     if (ps && ps.cls && $("pCls") && freeCls.some(function (c) { return c.id === ps.cls; })) {
       $("pCls").value = ps.cls; fillWho();
