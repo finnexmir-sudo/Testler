@@ -2153,7 +2153,8 @@
       } else if (hamisi) {
         //  7 gun sonra kart gizlenir
         if (st.last && st.last.at && Date.now() - new Date(st.last.at).getTime() > 7 * 864e5) { box.innerHTML = ""; return; }
-        line = "Kəsrlər: " + es.length + " bacarıq gecikmiş yoxlamanı keçdi ✓";
+        //  955: ders basliqda yazilir (st.ad) - «Kəsrlər:» bərkidilmiş idi, cox dersli axinda yanlis olardi
+        line = es.length + " bacarıq gecikmiş yoxlamanı keçdi ✓";
       } else if (nx) {
         var kk = nx.k;
         line = kk ? "Məşq: " + esc(kk.ad) + (kk.last5 && kk.last5.n ? " · " + esc(frL5(kk.last5)) : "") : "";

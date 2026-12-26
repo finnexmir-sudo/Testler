@@ -170,6 +170,10 @@ select * from (values
         and (select count(*) from f where proname in ('generate_pick','daily_pool','practice_pool','mesq_pool')
                and def like '%ferdi_ehtiyat%') = 4
         and has_function_privilege('anon', 'public.rpc_ferdi_state(text)', 'EXECUTE'))),
+ ('955 fərdi öyrənmə: çox dərsli pilot bayrağı (Az 5 / İng 5 / İnf 5)',
+    (select exists (select 1 from f where proname = 'ferdi_ders' and def like '%sagird_ders%')
+        and exists (select 1 from f where proname = 'ferdi_ehtiyat' and def like '%array_agg%')
+        and exists (select 1 from f where proname = 'ferdi_sagird_ders'))),
  ('954 cəhd qalanda izah da gizli (düzgün variantla birlikdə açılır)',
     (select exists (select 1 from f where proname = 'rpc_submit_attempt' and def like '%expl_hidden%')
         and exists (select 1 from f where proname = 'rpc_test_result' and def like '%expl_hidden%'))),
