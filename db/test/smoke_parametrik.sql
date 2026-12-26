@@ -250,9 +250,12 @@ begin
   end loop;
   assert not same, 'yeni cehdde eyni reqemler';
   --  sehv defteri: q3 sehv idi -> siyahida; sablon sual defterde olsa render olunardi
+  --  956 (K-14): cehd qalan tapsiriqin suali defterde gizlidir - yoxlama ucun limit muveqqeti 1 (cehd bitib)
+  update public.assignments set max_attempts = 1 where test_id = '7e570000-0000-0000-0000-0000000000f1';
   set local role anon;
   m := public.rpc_student_mistakes(tok);
   reset role;
+  update public.assignments set max_attempts = 3 where test_id = '7e570000-0000-0000-0000-0000000000f1';
   assert (m->>'open')::int = 1, 'defterde 1 acıq';
   assert m::text not like '%is_correct%', 'defterde is_correct sizdi';
   --  muellim vereqi

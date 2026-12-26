@@ -187,6 +187,16 @@ with sync_playwright() as pw:
     sp.reload(); sp.wait_for_selector("#mistBox [data-mt]", timeout=15000)
     ok(True, "abune qayidanda duyme geri gelir (211)")
 
+    print("C3 · (956, K-14) Tapşırıqda cəhd qalırsa: dəftər o testin suallarını göstərmir")
+    db("update public.assignments set max_attempts = 2")
+    sp.reload(); sp.wait_for_selector("#mistBox", state="attached", timeout=15000); sp.wait_for_timeout(1500)
+    ok(sp.locator("#mistBox [data-mt]").count() == 0 and "gözləyir" not in sp.inner_text("#mistBox"),
+       "cehd qalanda defterde hemin testin suali yoxdur", sp.inner_text("#mistBox").replace("\n", " ")[:80])
+    sp.screenshot(path="/tmp/defter_956_gizli.png", full_page=True)
+    db("update public.assignments set max_attempts = 1")
+    sp.reload(); sp.wait_for_selector("#mistBox [data-mt]", timeout=15000)
+    ok(True, "cehd bitende (limit 1) defter yene gorunur")
+
     print("D · Müəllim: Səhvlər sekməsində dəftər sayğacları")
     pg.goto(PANEL + "#/s/" + SID + "/" + GID); pg.wait_for_selector("#sTabs", timeout=15000)
     pg.click("#sTabs [data-v='s']"); pg.wait_for_selector(".mkbox", timeout=8000)

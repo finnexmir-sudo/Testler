@@ -141,6 +141,8 @@ end $$;
 do $$
 declare tok text := current_setting('j.tok'); r jsonb; l public.answer_log%rowtype; bad boolean := false;
 begin
+  --  956 (K-14): cehd qalan tapsiriqin suali defterde gizlidir - bundan sonra limit 1 (cehd bitib; yeni cehd yoxdur)
+  update public.assignments set max_attempts = 1 where test_id = '77770000-0000-0000-0000-000000000943';
   r := public.rpc_student_mistake_answer(tok, 'ffff0000-0000-0000-0000-000000000942', pg_temp.duz('ffff0000-0000-0000-0000-000000000942'));
   select * into l from public.answer_log where src = 'sehv';
   assert l.id is not null and l.ok and l.question_id = 'ffff0000-0000-0000-0000-000000000942' and l.help = 0

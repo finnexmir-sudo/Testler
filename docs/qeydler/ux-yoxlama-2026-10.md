@@ -265,3 +265,11 @@ Mənbə: bankın 24–26.12 qeydləri (AZ / İNG / İNF nümunə dərsləri canl
 
 **Qərar (İNF P məşqi):** inf-4 «budaqlanma» ön şərt məşqinin `mesq` sualları müəllimin «dərs məşqi»ndə görünür — riy-5 məşqi ilə eyni davranış, qəbul edildi: onlar həmin dərsin adi məşq suallarıdır. Yoxlama ehtiyatı (C/C2/P1/P2) pilot hesablarda qorunur (`ferdi_ehtiyat`).
 **Canlıya:** Sahib `db/955_ferdi_cox_ders.sql` (sonda `hazir_955 = t` + 3 süni şagirdin kodları), `canli_yoxla` 955 = t, sonra sayt.
+
+## K-14 — səhv dəftəri cəhdi qalan testin suallarını gizlədir (db/956, 26.12)
+
+Sahibin qərarı (26.12): «Bəli gizlətsin».
+
+| Nə dəyişdi | Necə yoxlandı | Canlıda? |
+|---|---|---|
+| 953/954 cəhd qalanda düzgün variantı və izahı gizlədir, amma testdə səhv edilən sual dərhal səhv dəftərinə düşürdü — «Səhvini bağla» onu cavab yoxlaması + izahla verirdi. İndi `app.sehv_gizli_suallar(şagird)` (953-ün `v_reveal` qaydası: açıq tapşırıq + limitsiz və ya göndərilmiş cəhd < limit) həmin testlərin suallarını qaytarır; `rpc_student_mistakes` (saylar, mövzular, suallar), `rpc_student_mistake_answer` («dəftərdə gözləmir») və gündəlik paketin bütün yerləri (`daily_build_classic/family`: `v_used` gizli suallarla başlayır) onları süzür. Dəftər sətri silinmir: cəhd bitəndə və ya tapşırıq bağlananda özü qayıdır. Frontend dəyişmədi (kart `due`/`open`-a baxır). | `smoke_sehv_gizli` 6/6 (gizli → limit dolanda görünür; limitsiz → bağlananda görünür; paket ≥ 3 sualla qurulur, gizli sual heç bir yerdə yoxdur). `smoke_parametrik`, `smoke_cavab_jurnali` yeni qaydaya uyğunlaşdı (limit 1). `e2e_defter` C3: cəhd qalanda ana ekranda dəftər kartı yoxdur («1 cəhd qalıb»), limit 1 olanda qayıdır — 390 px şəkil baxıldı. `e2e_defter_bos`, `e2e_gunluk`, `e2e_student` yaşıl; smoke 82 + 3 köhnə xəta. | yox — Sahib `db/956_sehv_gizli.sql` işlədir (`hazir_956 = t`); sayt dəyişmir |
