@@ -199,3 +199,7 @@ python3 test/e2e_ux0506.py
 python3 test/e2e_ux0709.py
 python3 test/e2e_ux1012.py
 python3 test/e2e_ux1612.py
+echo
+#  K-12 / K-13 (28.12, Kod B): toxunma sahesi >= 44 px (muellim/sagird/valideyn, 390 + 1280), mobil alt menyu
+echo "K-12/K-13 toxunma sahesi + alt menyu"
+python3 test/e2e_k12_k13.py
