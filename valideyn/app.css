@@ -317,3 +317,9 @@ a.btn{text-decoration:none}
 .frv-sub{color:var(--fg-3);margin:12px 0 0;font-size:14.5px;line-height:1.45}
 .frv-sub b{color:var(--fg)}
 .frv-eh{margin:0 0 6px;font-size:13.5px}
+
+/* ===================================================== K-12: toxunma sahesi >= 44 px (2026-12-28)
+   Ortaq ::after qaydasi assets/base.css-dedir.  34 px cip + 12 px ara (2 px ehtiyat).  */
+.chips{row-gap:12px}
+/*  «Tətbiq haqqında bizə yazın»: 40 px -> 44 px (yazi olcusu eyni, icliyi 2 px artir)  */
+details.fbd summary{padding:10px 2px 14px}

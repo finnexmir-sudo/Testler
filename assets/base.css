@@ -517,3 +517,18 @@ label{color:var(--fg-2);font-weight:700;font-size:12.5px}
 .kmix .kw{font-size:1em}
 .ks{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 @media print{.kesr .kn{border-bottom-color:#000}}
+
+/* ===================================================== K-12: toxunma sahesi >= 44 px (2026-12-28)
+   Gorunen olcu DEYISMIR (dizayn qaydasi: yazi / duyme kicilmir, boyumur da) - kicik duymenin
+   ustune gorunmeyen ::after qoyulur: en ve hundurluk en azi 44 px, merkezi duymenin merkezidir.
+   position :where() ile - sifir xususiyyet, basqa qayda (absolute / sticky) ustun gelir.
+   Olcu: test/e2e_k12_k13.py (elementFromPoint +-22 px; qonsu ile ortusme de xetadir).  */
+:where(.btn.sm,.btn.icon,.top .mark,.bellbtn,.lnk,.chip){position:relative}
+.btn.sm::after,.btn.icon::after,.top .mark::after,.bellbtn::after,.lnk::after,.chip::after{
+  content:"";position:absolute;left:50%;top:50%;
+  width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/*  altliq: marka ve kecidler (20 px setir) - setir 44 px, aradaki bosluq setrin icine kecir  */
+.afoot .brand{min-height:44px}
+.afoot .fc{gap:0}
+.afoot .fc a{min-height:44px;display:inline-flex;align-items:center}
+.afoot .fc b + p{margin-top:8px}
