@@ -3697,3 +3697,29 @@ body.bnav-on .afoot.mini{display:none}
 .aacts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .aacts .btn{min-height:44px}
 .trw .tgo{flex:0 0 44px;min-height:44px}
+
+/* ===================================================== K-12: toxunma sahesi >= 44 px (2026-12-28)
+   Ortaq ::after qaydasi assets/base.css-dedir (.btn.sm, .btn.icon, .chip, .lnk, .bellbtn, .top .mark).  */
+.snav a{min-height:44px}
+/*  cip setirleri alt-alta dusende: 30 px cip + 16 px ara (2 px ehtiyat) (toxunma sahələri ortusmur)  */
+.chips{row-gap:16px}
+/*  seqment (sekme) duymesinde overflow:hidden var (uzun ad «…» ile kesilir) - ::after kesilir.
+    Ona gore duymenin OZU 44 px; qabin 3 px icliyi duymenin sefaf cercivesine kecir - gorunen «hap»
+    evvelki kimi qabin icinde qalir, toxunma sahesi qabin tam hundurluyudur.  */
+.segs{padding:0 3px}
+.seg{min-height:44px;border-top:3px solid transparent;border-bottom:3px solid transparent;background-clip:padding-box}
+.seg.on{box-shadow:none}
+/*  kolge sefaf cercivenin kenarina dusurdu - yerine hapin oz kenarinda incə xett (sagird kartinin alt-xetli sekmeleri istisna)  */
+.segs:not(.stabs) .seg.on{outline:1px solid var(--n-200);outline-offset:-3px}
+/*  qirinti (Qruplar / qrup / sagird): 32 px setir yerinde qalir, toxunma sahesi yuxari-asagi 6 px  */
+#main.gpg .crumb a{min-height:44px;margin:-6px 0}
+:where(.rlink,.okmark){position:relative}
+.rlink::after,.okmark::after{content:"";position:absolute;left:50%;top:50%;
+  width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+@media (max-width:600px){
+  #main.gpg .sph .crumb #sCrG{line-height:44px;margin:-6px 0}
+}
+/*  acilan bolme basligi («+ Süzgəc», «Hansı test nə vaxt?»): 41 px -> 44 px  */
+details.more summary{min-height:44px}
+/*  giris sehifesinin mini altligi: «Əlaqə» 40 px enində idi  */
+.afoot.mini .fmini a{min-width:44px;justify-content:center}

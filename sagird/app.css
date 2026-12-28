@@ -619,3 +619,14 @@ details.fbd summary .fbdot::before{content:"";width:6px;height:6px;border-radius
 .ansl.ah .ansv{color:var(--fg-2);font-size:13.5px}
 .ansl.ae{border-left-color:transparent;background:transparent;padding-left:0}
 .ansl.ae .ansv{color:var(--fg-2);font-size:14px}
+
+/* ===================================================== K-12: toxunma sahesi >= 44 px (2026-12-28)
+   Ortaq ::after qaydasi assets/base.css-dedir.  */
+.chips{row-gap:16px}
+:where(.sure,.qnav button){position:relative}
+.sure::after,.qnav button::after{content:"";position:absolute;left:50%;top:50%;
+  width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/*  sual nomreleri 36 px qalir; 10 px ara ile addim 46 px - toxunma sahələri ortusmur  */
+.qnav{gap:10px}
+/*  acilan bolme basligi («Bizə yaz»): 36 px -> 44 px  */
+details.more summary,details.fbd summary{min-height:44px}

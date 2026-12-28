@@ -14316,8 +14316,11 @@
       }
       PREV_HASH = CUR_HASH; CUR_HASH = location.hash || "#/";
     }
-    //  qrup, hesabat, tapsiriq ekranlari da «Qruplar» bendinin altindadir
-    bnavShow({ gs: "gs", g: "gs", r: "gs", a: "gs", s: "gs", nt: "gs", sus: "gs", zm: "gs", ht: "gs", mq: "gs", ar: "gs", b: "b", gen: "gen", p: "p", me: "me" }[m[0]] || "");
+    //  qrup, hesabat, tapsiriq ekranlari da «Qruplar» bendinin altindadir.
+    //  K-13: «İcmal» YALNIZ ana ekranda (#/) secilir.  Evvel xeritede olmayan her unvan
+    //  (yeni sual #/q/new, siqnallar, vereq...) «» -> «İcmal» secili gorunurdu.
+    //  Sual redaktoru «Sual bankı»nin altindadir (telefonda o bend yoxdur - hec biri secilmir).
+    bnavShow(!m[0] ? "" : ({ gs: "gs", g: "gs", r: "gs", a: "gs", s: "gs", nt: "gs", sus: "gs", zm: "gs", ht: "gs", mq: "gs", ar: "gs", b: "b", q: "b", gen: "gen", p: "p", me: "me", bize: "bize" }[m[0]] || null));
     if (m[0] === "nt") return YENI ? screenResults() : nav("#/");
     if (m[0] === "sus") return YENI ? screenSilent() : nav("#/");
     if (m[0] === "ht" && m[1]) return YENI ? screenUndone(m[1], m[2]) : nav("#/g/" + m[1]);
