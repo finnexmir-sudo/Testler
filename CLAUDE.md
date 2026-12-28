@@ -36,6 +36,7 @@ Bu fayl QISA saxlanılır (hər sessiyanın hər addımında yüklənir). Tarix�
 | `docs/qeydler/texniki-teleler-ve-infra.md` | Texniki tələlər və infrastruktur: Supabase, SQL Editor, miqrasiya, ANALYZE, marker, canlıda hansı miqrasiya, domen, oyaq saxlama, sürət |
 | `docs/qeydler/ux-yoxlama-2026-10.md` | UX yoxlaması (23.10): icra siyahısı Sıra 0–5, hər bənddə «nə dəyişdi · necə yoxlandı · canlıya keçdimi» |
 | `docs/qeydler/imkanlar-tarixce.md` | Qalan imkanların tarixçəsi (db/NNN): admin, bizə yaz, nümunə hesab, ev tapşırığı, Bələdçi, ana səhifə, şagird/qrup təyinatı, sayğaclar |
+| `docs/qeydler/ferdi-standart-kod.md` | Fərdi dərs paketi: «Məşq standartı v1 — işçi versiya», kod tələbləri (nişanlar, minimum saylar, ailə təcridi, qəbul addımları: `test/ferdi_paket_yoxla.py`, `db/test/ferdi_paket_qebul.sql`) |
 
 **Yarımçıq işlər** (`yarimciq-*.md`, `aile-yolu-ve-push.md`): istifadəçi özü istəyib — **boş vaxt olanda, yaxud mövzu yaxınlaşanda xatırlat**, hər dəfə yox, yerinə düşəndə.
 **Pul işi:** aşağıdakı «QAYDA: pul işi» məcburidir; cari qərar (ödəniş VALİDEYNDƏDİR, müəllim ödəmir, 08.10) — `docs/qeydler/qiymet-ve-satis.md` sonunda.
