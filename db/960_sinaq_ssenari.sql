@@ -9,7 +9,10 @@
 --
 --  NE EDIR (yalniz uc suni sagird: «Sınaq Az», «Sınaq İng», «Sınaq İnf»)
 --    1. 956: «Sınaq İnf»-e FERDI tapsiriq (student_id dolu - qrupun qalanina dusmur):
---       platforma testi riy-3-qarisiq-1 (8 tek secimli sual), max_attempts = 2, 14 gun aciq.
+--       platforma testi: evvel bu sagirdin movcud 956 tapsirigi (qeyd «Sınaq: səhv dəftəri (956)»),
+--       yoxdursa canlida OLAN derc edilmis platforma testi - butun suallari tek secimli ve derc edilmis,
+--       5-15 sual; sinfin seviyyesine uygun olan ustundur (29.12: canlida riy-3-qarisiq-1 yoxdur).
+--       max_attempts = 2, 14 gun aciq.
 --       Tapsiriq artiq varsa yeniden yaradilmir; yalniz 2 cehd ve aciq pencere berpa olunur
 --       (gonderilmis cehdler SILINMIR - sifirlamaq ucun 961).
 --    2. 955: uc sagirdin GOZLEYEN gecikmis yoxlamasi indiye cekilir - movcud sinaq vasitesi
@@ -52,10 +55,24 @@ begin
   if v_st is null or v_cls is null then
     raise exception '960: «Sınaq İnf» tapilmadi (955 islenib?)';
   end if;
-  select t.id into v_test from public.tests t
-   where t.slug = 'riy-3-qarisiq-1' and t.owner_type = 'platform' and t.status = 'published' limit 1;
+  --  29.12: sabit slug yox - evvel movcud 956 tapsirigi, sonra uygun platforma testi
+  select a.test_id into v_test from public.assignments a
+   where a.student_id = v_st and a.note = 'Sınaq: səhv dəftəri (956)' limit 1;
   if v_test is null then
-    raise exception '960: platforma testi riy-3-qarisiq-1 tapilmadi';
+    select t.id into v_test from public.tests t
+     where t.owner_type = 'platform' and t.status = 'published'
+       and (select count(*) from public.test_questions tq where tq.test_id = t.id) between 5 and 15
+       and not exists (select 1 from public.test_questions tq join public.questions q on q.id = tq.question_id
+                        where tq.test_id = t.id
+                          and (q.kind <> 'single' or q.status <> 'published'
+                               or (select count(*) from public.question_options o
+                                    where o.question_id = q.id and o.is_correct) <> 1))
+     order by (t.level_id = (select c.level_id from public.classes c where c.id = v_cls)) desc nulls last,
+              abs((select count(*) from public.test_questions tq where tq.test_id = t.id) - 8), t.slug
+     limit 1;
+  end if;
+  if v_test is null then
+    raise exception '960: uygun platforma testi tapilmadi (5-15 tek secimli sual)';
   end if;
   insert into public.assignments (class_id, test_id, student_id, assigned_by, opens_at, closes_at, max_attempts, note)
   values (v_cls, v_test, v_st,
@@ -85,9 +102,10 @@ with h as (
    where s.account_id = h.acc and s.full_name in ('Sınaq Az', 'Sınaq İng', 'Sınaq İnf')
 ), t as (
   select a.max_attempts, a.student_id, app.assignment_open(a.*) as is_open, (select count(*) from public.attempts x
-                where x.student_id = a.student_id and x.test_id = a.test_id and x.status = 'submitted') as used
+                where x.student_id = a.student_id and x.test_id = a.test_id and x.status = 'submitted') as used,
+         (select tt.title from public.tests tt where tt.id = a.test_id) as test_adi
     from public.assignments a join s on s.id = a.student_id and s.full_name = 'Sınaq İnf'
-   where a.test_id = (select id from public.tests where slug = 'riy-3-qarisiq-1' and owner_type = 'platform' limit 1)
+   where a.note = 'Sınaq: səhv dəftəri (956)'
 ), y as (
   select (select count(*) from s
            where (app.ferdi_cfg()->'students') ? s.id::text and (app.ferdi_cfg()->'test') ? s.id::text) = 3
@@ -113,7 +131,7 @@ select s.full_name as sagird,
                  where p.student_id = s.id and p.ders = app.ferdi_ders(s.id)
                  group by p.phase) x) as bacariq_fazalari,
        case when s.full_name = 'Sınaq İnf'
-            then coalesce((select t.used || ' / ' || t.max_attempts || ' cəhd' ||
+            then coalesce((select '«' || t.test_adi || '» ' || t.used || ' / ' || t.max_attempts || ' cəhd' ||
                                   case when t.is_open then ', açıq' else ', bağlı' end from t),
                           'tapşırıq yoxdur')
        end as tapsiriq_956,

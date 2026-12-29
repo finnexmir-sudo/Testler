@@ -61,7 +61,8 @@ Bir hissə bacarıq gecikmiş yoxlamanı keçib, qalanı sonra «gözlə»yə g�
 
 ## Hissə B — 956: 2 cəhdli tapşırıqda səhv dəftəri (yalnız Sınaq İnf)
 
-Sınaq İnf-in ana səhifəsində «Tapşırıqlar» bölməsində bir tapşırıq var: «Qarışıq riyaziyyat — 1» (8 sual, 2 cəhd).
+Sınaq İnf-in ana səhifəsində «Tapşırıqlar» bölməsində bir tapşırıq var (2 cəhd). Testin adı 960-ın nəticəsində, `tapsiriq_956` sütunundadır:
+960 canlıda olan, bütün sualları tək seçimli 5–15 suallıq platforma testini seçir (29.12: canlıda `riy-3-qarisiq-1` yoxdur).
 Tapşırıq yalnız bu şagirdə verilib, qrupun qalanına düşmür.
 
 | # | Kim | Addım | Gözlənən |

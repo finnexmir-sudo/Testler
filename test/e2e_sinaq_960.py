@@ -10,7 +10,7 @@
   A  960 birinci dəfə: «Sınaq İnf»-ə 2 cəhdli tapşırıq, gözləyən yoxlama yoxdur - heç nə dəyişmir
   B  955, hər dərs (Az / İng / İnf), 390 px: ilkin 9 sual düz → «Növbəti yoxlama: <tarix>», düymə yox →
      960 → kart «Yoxlama vaxtıdır» + «Yoxla» → gecikmiş yoxlama düz → nəticə → valideyn kartı
-  C  956 («Sınaq İnf»): 1-ci cəhd səhv → dəftər kartı YOXDUR (bazada sətirlər var, 960 «gizli 8») →
+  C  956 («Sınaq İnf»): 1-ci cəhd səhv → dəftər kartı YOXDUR (bazada sətirlər var, 960 «gizli N» (N = testin sual sayı)) →
      2-ci cəhd → dəftər kartı görünür; 960 təkrar: tapşırıq təkrar yaranmır, «2 / 2 cəhd»
   D  961 → iz silinir → 960 → «0 / 2 cəhd», kəsrlər pilotu (Sınaq B./İ.) toxunulmayıb
 """
@@ -100,7 +100,7 @@ AY = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sen
 print("A · 960 birinci dəfə")
 r = {x["sagird"]: x for x in run_sql("960_sinaq_ssenari.sql")}
 ok(len(r) == 3 and all(x["hazir_960"] == "t" for x in r.values()), "960: 3 sətir, hazir_960 = t", list(r))
-ok(r.get("Sınaq İnf", {}).get("tapsiriq_956") == "0 / 2 cəhd, açıq", "960: «Sınaq İnf» 0 / 2 cəhd, açıq", r.get("Sınaq İnf"))
+ok(r.get("Sınaq İnf", {}).get("tapsiriq_956", "").endswith("» 0 / 2 cəhd, açıq"), "960: «Sınaq İnf» 0 / 2 cəhd, açıq", r.get("Sınaq İnf"))
 ok(all(x["acilmis_gecikmis"] == "0" and x["novbeti_addim"].startswith("ilkin") for x in r.values()), "960: hələ ilkin, açılmış yoxlama 0")
 ok(not any(k in str(r) for s in STU.values() for k in (s["login_code"], s["parent_code"])), "960 nəticəsində kod YOXDUR")
 
@@ -150,7 +150,7 @@ with sync_playwright() as pw:
 
     print("C · 956 «Sınaq İnf»: 2 cəhdli tapşırıq")
     s = STU["Sınaq İnf"]
-    TID = db("select id::text i from public.tests where slug = 'riy-3-qarisiq-1' and owner_type = 'platform'", one=True)["i"]
+    TID = db("select a.test_id::text i from public.assignments a join public.students st on st.id = a.student_id where st.full_name = 'Sınaq İnf' and a.note = 'Sınaq: səhv dəftəri (956)'", one=True)["i"]
     KEY = {x["q"]: x["o"] for x in db("""select tq.question_id::text q, o.id::text o from public.test_questions tq
                                           join public.question_options o on o.question_id = tq.question_id and o.is_correct
                                          where tq.test_id = %s""", (TID,))}
@@ -180,7 +180,7 @@ with sync_playwright() as pw:
        "1 cəhd qalıb: dəftər kartında bu testin sualı YOXDUR", sp.inner_text("#mistBox").replace("\n", " ")[:80])
     shot(sp, "s960_956_gizli")
     r = {x["sagird"]: x for x in run_sql("960_sinaq_ssenari.sql")}
-    ok(r["Sınaq İnf"]["tapsiriq_956"] == "1 / 2 cəhd, açıq" and r["Sınaq İnf"]["defterde_gizli_sual"] == str(NQ),
+    ok(r["Sınaq İnf"]["tapsiriq_956"].endswith("» 1 / 2 cəhd, açıq") and r["Sınaq İnf"]["defterde_gizli_sual"] == str(NQ),
        "960 təkrar: «1 / 2 cəhd», gizli %d" % NQ, r["Sınaq İnf"])
     attempt(2)
     home(sp); sp.wait_for_selector("#mistBox [data-mt]", timeout=15000)
@@ -188,7 +188,7 @@ with sync_playwright() as pw:
     ok("gözləyir" in mt, "limit doldu: dəftər kartı görünür", mt[:90])
     shot(sp, "s960_956_gorunur")
     r = {x["sagird"]: x for x in run_sql("960_sinaq_ssenari.sql")}
-    ok(r["Sınaq İnf"]["tapsiriq_956"] == "2 / 2 cəhd, açıq" and r["Sınaq İnf"]["defterde_gizli_sual"] == "0",
+    ok(r["Sınaq İnf"]["tapsiriq_956"].endswith("» 2 / 2 cəhd, açıq") and r["Sınaq İnf"]["defterde_gizli_sual"] == "0",
        "960 təkrar: «2 / 2 cəhd», gizli 0", r["Sınaq İnf"])
     ok(db("select count(*) n from public.assignments where student_id = %s", (s["id"],), one=True)["n"] == 1, "tapşırıq təkrar yaranmadı")
     ctx.close()
@@ -198,7 +198,7 @@ print("D · 961 sıfırla")
 r = run_sql("961_sinaq_defter_sifirla.sql")
 ok(len(r) == 1 and r[0]["hazir_961"] == "t" and r[0]["cehd"] == "0", "961: cəhd 0, dəftər 0", r)
 r = {x["sagird"]: x for x in run_sql("960_sinaq_ssenari.sql")}
-ok(r["Sınaq İnf"]["tapsiriq_956"] == "0 / 2 cəhd, açıq", "961 → 960: «0 / 2 cəhd, açıq»", r["Sınaq İnf"])
+ok(r["Sınaq İnf"]["tapsiriq_956"].endswith("» 0 / 2 cəhd, açıq"), "961 → 960: «0 / 2 cəhd, açıq»", r["Sınaq İnf"])
 ok(r["Sınaq İnf"]["novbeti_addim"] != "ilkin yoxlama (hələ bitməyib)", "961 fərdi yola toxunmadı", r["Sınaq İnf"]["novbeti_addim"])
 KESR1 = db("""select count(*) n from public.ferdi_session where student_id in (
                 select id from public.students where account_id = %s and full_name in ('Sınaq Bir', 'Sınaq İki'))""", (ACC["id"],), one=True)["n"]
