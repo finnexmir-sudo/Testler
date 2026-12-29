@@ -24,7 +24,8 @@
 --    * Ferdi muherrik funksiyalari, bank, sxem DEYISMIR - yeni funksiya / cedvel yoxdur.
 --
 --  ISTIFADE:  1) GPT ilkin yoxlamani bitirib «gecikmis yoxlama: <tarix>» gorende Sahib bu fayli isledir.
---             2) Faylin sonundaki netice: her sagird ucun novbeti addim = «gecikmiş yoxlama», hazir_960 = t.
+--             2) Netice: yalniz HEQIQETEN gozleyen bacariqlar acilir (sayi sagirde gore ferqlidir, 3 mecburi deyil);
+--                bacariq_fazalari sutunu cari vaziyyeti gosterir.  hazir_960 = t.
 --  Tekrar isledile biler (tapsiriq tekrar yaradilmir, vaxt yalniz gozleyen setirlere aiddir).
 --  ON SERT: 944-956 canlida, 945 + 955 pilot hesabi.   Supabase: temp / begin yoxdur.
 -- =====================================================================
@@ -105,6 +106,12 @@ select s.full_name as sagird,
        end as novbeti_addim,
        (select count(*) from public.ferdi_progress p
          where p.student_id = s.id and p.phase = 'gozle' and p.due_at <= now()) as acilmis_gecikmis,
+       --  29.12 (GPT): cari vaziyyetden davam - her sagirdin bacariq fazalari (esas bacariqlar, ders uzre)
+       (select coalesce(string_agg(x.phase || ' ' || x.n, ' · ' order by x.phase), 'ilkin yoxlama bitmeyib')
+          from (select p.phase, count(*) n from public.ferdi_progress p
+                  join public.ferdi_skill k on k.ders = p.ders and k.bac = p.bac and k.rol = 'esas'
+                 where p.student_id = s.id and p.ders = app.ferdi_ders(s.id)
+                 group by p.phase) x) as bacariq_fazalari,
        case when s.full_name = 'Sınaq İnf'
             then coalesce((select t.used || ' / ' || t.max_attempts || ' cəhd' ||
                                   case when t.is_open then ', açıq' else ', bağlı' end from t),
