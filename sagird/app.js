@@ -2147,7 +2147,9 @@
           " yarımçıqdır · " + (Number(s.pos) || 0) + " / " + (Number(s.n) || 0);
         btn = "Davam et";
       } else if (!st.ilk_bitib) {
-        line = "Özünü yoxla · 9 sual, təxminən 10 dəqiqə";
+        //  01.01: dersde 1-3 esas bacariq, her birine 3 sual - «9» berkidilmis idi
+        var nq = 3 * (es.length || 3);
+        line = "Özünü yoxla · " + nq + " sual, təxminən " + Math.max(5, Math.round(nq * 10 / 9)) + " dəqiqə";
       } else if (st.gec_hazir) {
         line = "Yoxlama vaxtıdır · yeni suallar, köməksiz";
       } else if (hamisi) {

@@ -4,7 +4,7 @@
 Bankin (private bil10-bank) db/*.sql fayllarini oxuyur, nisan fayllarinin «tags» yenilemelerini
 sira ile (sort -V) TEQLID edir ve her ders ucun yoxlayir:
 
-  S1  ferdi_skill (metn fayli): 3 esas bacariq (sira 1-3), ad / izah / numune dolu; onsert kodlari dersde var
+  S1  ferdi_skill (metn fayli): 1-3 esas bacariq (sira 1..N, 01.01: say derse gore), ad / izah / numune dolu; onsert kodlari dersde var
   S2  ferdi_hint: dersin her bacariginda pille 1 ve 2 (dolu), en coxu 3
   S3  hovuz nisani: sualda bu dersin bir hovuz:<ders>:X nisani, X in A/B/C/C2/P1/P2
   S3b bac: nisani dersin bacariqlarindan (yoxsa sual hec vaxt verilmir - QEYD, olu material)
@@ -131,7 +131,9 @@ def tuples(text):
 
 # --------------------------------------------------------------- nisan emulyasiyasi
 UPD_RE = re.compile(r"update\s+public\.questions\s+q\s+set\s+tags\s*=(.*?);", re.I | re.S)
-WITH_D_RE = re.compile(r"with\s+d\s*\(\s*ext\s*,\s*t\s*\)\s+as\s*\(\s*values(.*?)\n\s*\)\s*\n", re.I | re.S)
+#  01.01: bankin AZ fayllari «with d (ext, t, p)» yazir (p - on sert setri: kohne eyni: saxlanir)
+WITH_D_RE = re.compile(r"with\s+d\s*\(\s*ext\s*((?:,\s*\w+\s*)*)\)\s+as\s*\(\s*values(.*?)\n\s*\)\s*\n", re.I | re.S)
+CASE_RE = re.compile(r"x\s*!~\s*\(\s*case\s+when\s+d\.(\w+)\s+then\s+'((?:[^']|'')*)'\s+else\s+'((?:[^']|'')*)'\s+end\s*\)", re.I)
 
 
 def strip_fn(expr):
@@ -140,8 +142,13 @@ def strip_fn(expr):
     cond = m.group(1) if m else ""
     regs = [re.compile(sql_str(r)) for r in re.findall(r"x\s*!~\s*'((?:[^']|'')*)'", cond)]
     likes = [sql_str(l).replace("%", "") for l in re.findall(r"x\s+not\s+like\s+'((?:[^']|'')*)'", cond, re.I)]
+    mc = CASE_RE.search(cond)
+    r_yes = re.compile(sql_str(mc.group(2))) if mc else None
+    r_no = re.compile(sql_str(mc.group(3))) if mc else None
 
-    def f(tag):
+    def f(tag, p=None):
+        if mc and (r_yes if p else r_no).search(tag):
+            return True
         return any(r.search(tag) for r in regs) or any(tag.startswith(l) for l in likes)
     return f
 
@@ -155,11 +162,12 @@ def emul(bank_db):
         txt = open(os.path.join(bank_db, f), encoding="utf-8", errors="replace").read()
         if "set tags" not in txt and "SET tags" not in txt:
             continue
-        dvals = []
+        #  01.01: faylda bir nece «with d (...)» bloku ola biler (ferqli sutunlarla) - her update ozunden
+        #  EVVELKI bloku isledir; sutunlar adla: t - elave olunan nisan(lar), p - on sert setri
+        blocks = []
         for m in WITH_D_RE.finditer(txt):
-            for t in tuples(m.group(1)):
-                if len(t) >= 2 and isinstance(t[0], str):
-                    dvals.append((t[0], t[1] if isinstance(t[1], list) else [t[1]]))
+            cols = ["ext"] + [c.strip() for c in m.group(1).split(",") if c.strip()]
+            blocks.append((m.start(), cols, [t for t in tuples(m.group(2)) if t and isinstance(t[0], str)]))
         used = False
         for m in UPD_RE.finditer(txt):
             body = m.group(1)
@@ -167,7 +175,24 @@ def emul(bank_db):
                 continue
             strip = strip_fn(body)
             if re.search(r"q\.ext_key\s*=\s*d\.ext", body):
-                targets = [(e, t) for e, t in dvals]
+                #  sutunlar update-den: «|| d.X» / «|| array[d.X]» - elave olunan, «d.Y = any(q.tags)» - sert, case when d.P - on sert
+                prev = [(cols, rows) for pos, cols, rows in blocks if pos < m.start()]
+                targets = []
+                ma = re.search(r"\|\|\s*(?:array\[\s*)?d\.(\w+)", body)
+                if prev and ma and ma.group(1) in prev[-1][0]:
+                    cols, rows = prev[-1]
+                    ai = cols.index(ma.group(1))
+                    mcnd = re.search(r"d\.(\w+)\s*=\s*any\s*\(\s*q\.tags\s*\)", body)
+                    ci = cols.index(mcnd.group(1)) if mcnd and mcnd.group(1) in cols else None
+                    mp = CASE_RE.search(body)
+                    pi = cols.index(mp.group(1)) if mp and mp.group(1) in cols else None
+                    for t in rows:
+                        if len(t) <= ai:
+                            continue
+                        if ci is not None and (len(t) <= ci or t[ci] not in tags[t[0]]):
+                            continue
+                        targets.append((t[0], t[ai] if isinstance(t[ai], list) else [t[ai]],
+                                        (str(t[pi]).lower() == "true") if pi is not None and len(t) > pi else None))
             else:
                 mx = (re.search(r"ext_key\s+in\s*\((.*?)\)", body, re.S) or
                       re.search(r"ext_key\s*=\s*('(?:[^']|'')*')", body))
@@ -176,12 +201,12 @@ def emul(bank_db):
                 ma = re.search(r"\|\|\s*array\[([^\]]*)\]", body)
                 if ma and "d.t" not in ma.group(1):
                     add = re.findall(r"'((?:[^']|'')*)'", ma.group(1))
-                targets = [(sql_str(e), add) for e in exts]
+                targets = [(sql_str(e), add, None) for e in exts]
             if not targets:
                 continue
             used = True
-            for e, add in targets:
-                cur = {x for x in tags[e] if not strip(x)}
+            for e, add, pp in targets:
+                cur = {x for x in tags[e] if not strip(x, pp)}
                 tags[e] = cur | set(add)
         if used:
             tagfiles.add(f)
@@ -228,9 +253,9 @@ def yoxla(ders, tags, skill, hint, mesq, defined, media_of, testler):
     esas = sorted([r for r in rows if r.get("rol") == "esas"], key=lambda r: int(r.get("sira") or 0))
     ons = [r for r in rows if r.get("rol") == "onsert"]
     bacs = {r["bac"] for r in rows}
-    yaz("S1", len(esas) == 3 and [int(r["sira"]) for r in esas] == [1, 2, 3]
+    yaz("S1", 1 <= len(esas) <= 3 and [int(r["sira"]) for r in esas] == list(range(1, len(esas) + 1))
         and all((r.get(k) or "").strip() for r in esas for k in ("ad", "izah", "numune")),
-        "ferdi_skill: 3 esas (sira 1-3), ad/izah/numune dolu", f"{len(esas)} esas, {len(ons)} on sert")
+        "ferdi_skill: 1-3 esas (sira 1..N), ad/izah/numune dolu", f"{len(esas)} esas, {len(ons)} on sert")
     bad = sorted({o for r in esas for o in (r.get("onsert") or []) if o not in bacs})
     yaz("S1b", not bad and all((r.get("ad") or "").strip() for r in ons), "on sert kodlari dersde var, adi dolu",
         "olmayan: " + " ".join(bad) if bad else "")

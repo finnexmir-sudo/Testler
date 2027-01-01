@@ -14,14 +14,15 @@
 --
 --  Her ders ucun iki hisse:
 --   PAKET (statik, sual cedveli ve ferdi_* setirleri uzre):
---     K1  ferdi_skill: 3 esas bacariq (sira 1-3), ad / izah / numune bos deyil
+--     K1  ferdi_skill: 1-3 esas bacariq (sira 1..N, bosluqsuz), ad / izah / numune bos deyil
+--         (01.01: bacariq sayi derse gore - muherrik ve ekranlar N-den asilidir, hokm hedleri deyismir)
 --     K2  on sertler: esas.onsert-deki her kod bu dersin ferdi_skill-indedir; on sert setrinin adi var
 --     K3  ipucu: dersin her bacariginda ferdi_hint pille 1 ve 2 (bos deyil), en coxu 3
 --     K4  hovuz nisani: bu dersin hovuz:<ders>:X nisani sualda bir dene, X in (A,B,C,C2,P1,P2)
 --     K5  hovuz sualinin bac: nisani bu dersin bacariqlarindandir (yoxsa muherrik onu hec vaxt secmir - QEYD, olu material)
 --     K6  hovuz suali secile bilir: kind single, status published / mesq (secilmeyenler QEYD)
 --     K7  hovuz suali: >= 2 variant, duz variant tam 1, izah (explanation) bos deyil
---     K8  A: her esas bacariqda tam 3 sual (ilkin yoxlama butun A-ni verir: 9 sual), 3 ferqli aile
+--     K8  A: her esas bacariqda tam 3 sual (ilkin yoxlama butun A-ni verir: 3 x N sual), 3 ferqli aile
 --     K9  B (mesq): her esas bacariqda aile >= 4 (muherrik: «son 5»-de 4 ferqli aile - azdirsa ugur mumkun deyil);
 --         standart (B >= 7 aile) - QEYD
 --     K10 C + C2 (gecikmis): her esas bacariqda aile >= 3 (bir raund); standart C >= 3, C2 >= 5 aile - QEYD
@@ -31,15 +32,15 @@
 --     K13 ipucu cavabi acmir (QEYD): bacarigin ipucu metninde o bacarigin sualinin duz varianti (>= 4 herf) yoxdur
 --     K14 ortaq ipucu (QEYD): ferdi_hint acari yalniz bac-dir - bacariq basqa dersde de varsa ipucu ortaqdir
 --   DOVRE (suni sagird, real RPC-ler):
---     D1  state: on, sagirdin dersi, 3 esas bacariq
---     D2  ilkin: 9 sual, hamisi hovuz:A;  s1 3/3, s2 2/3, s3 0/3 (Bilmirəm) -> s1 gozle, s2 mesq, s3 mesq (+on sert, varsa)
+--     D1  state: on, sagirdin dersi, N esas bacariq
+--     D2  ilkin: 3 x N sual, hamisi hovuz:A;  s1 3/3, s2 2/3, s3 0/3 (Bilmirəm; olan bacariqlar) -> s1 gozle, s2 mesq, s3 mesq (+on sert, varsa)
 --     D3  on sert yoxlamasi: P1/P2 published (esas on sert - onun B-si), C / C2 yox
 --     D4  mesq: esas - yalniz bu dersin B-si ve bacarigin oz suali; on sert - P1/P2 status mesq; dayanma qaydasi ile bitdi
 --     D5  ipucu (mesqde): 2 pille gelir, hint_max = ferdi_hint sayi
 --     D6  izah: rpc_ferdi_izah her esas bacariqda ad + izah + numune qaytarir
---     D7  mesqden sonra 3 esas bacariq gozle
---     D8  gecikmis: C / C2-den, evvel gorulmemis (sual ve aile); hamisi duz -> 3 bacariq kecdi
---     D9  valideyn karti: dersin adi, 3 bacariq kecdi, novbeti addim yoxdur
+--     D7  mesqden sonra N esas bacariq gozle
+--     D8  gecikmis: C / C2-den, evvel gorulmemis (sual ve aile); hamisi duz -> N bacariq kecdi
+--     D9  valideyn karti: dersin adi, N bacariq kecdi, novbeti addim yoxdur
 --     D10 jurnal: sagirdin ferdi_* cavablarinin hamisi oz dersinin hovuz suallari
 --     D11 ehtiyat: hesabin ferdi_ehtiyat-i bu dersin C/C2/P1/P2-sini tutur; bu suallar pilot hesabda
 --         practice_pool / daily_pool / mesq_pool-a dusmur (pilotsuz hesabda dusur - yoxlama bos deyil);
@@ -96,11 +97,11 @@ begin
   perform pg_temp.hq_yig(d);
   --  K1
   select count(*), string_agg(bac, ' ' order by sira) into v_n, v_info from public.ferdi_skill where ders = d and rol = 'esas';
-  perform pg_temp.yaz(d, 'K1', v_n = 3
-      and (select array_agg(sira order by sira) = '{1,2,3}' from public.ferdi_skill where ders = d and rol = 'esas')
+  perform pg_temp.yaz(d, 'K1', v_n between 1 and 3
+      and (select array_agg(sira::int order by sira) = array(select generate_series(1, v_n)) from public.ferdi_skill where ders = d and rol = 'esas')
       and not exists (select 1 from public.ferdi_skill where ders = d and rol = 'esas'
                        and (coalesce(btrim(ad), '') = '' or coalesce(btrim(izah), '') = '' or coalesce(btrim(numune), '') = '')),
-    'ferdi_skill: 3 esas (sira 1-3), ad/izah/numune dolu', v_n || ' esas: ' || coalesce(v_info, '-'));
+    'ferdi_skill: 1-3 esas (sira 1..N), ad/izah/numune dolu', v_n || ' esas: ' || coalesce(v_info, '-'));
 
   --  K2
   select string_agg(distinct o, ' ') into v_info
@@ -246,7 +247,7 @@ create or replace function pg_temp.dovre(d text, p_acc uuid, p_owner uuid, p_alt
 declare
   v_st uuid; v_cls uuid; v_code text; v_pcode text; tok text; ptok text; v_name text; v_lvl uuid;
   st jsonb; x jsonb; s jsonb; v_s1 text; v_s2 text; v_s3 text; ok boolean; nx jsonb; k int; v_ipucu boolean := true;
-  v_rol text; v_n int; v_info text;
+  v_rol text; v_n int; v_info text; v_ne int;
 begin
   select t.name, t.level_id into v_name, v_lvl from public.topics t where t.slug = d order by t.id limit 1;
   loop v_code := app.gen_login_code(8); exit when not exists (select 1 from public.classes where join_code = v_code); end loop;
@@ -260,23 +261,23 @@ begin
 
   tok := public.rpc_student_login(v_code)->>'token';
   select jsonb_agg(bac order by sira) into s from public.ferdi_skill where ders = d and rol = 'esas';
-  v_s1 := s->>0; v_s2 := s->>1; v_s3 := s->>2;
+  v_s1 := s->>0; v_s2 := s->>1; v_s3 := s->>2; v_ne := jsonb_array_length(s);
 
   --  D1
   st := public.rpc_ferdi_state(tok);
-  perform pg_temp.yaz(d, 'D1', st->>'on' = 'true' and st->>'ders' = d and jsonb_array_length(s) = 3,
-    'state: on, sagirdin dersi, 3 esas bacariq', coalesce(st->>'ders', 'null'));
+  perform pg_temp.yaz(d, 'D1', st->>'on' = 'true' and st->>'ders' = d and v_ne between 1 and 3,
+    'state: on, sagirdin dersi, ' || v_ne || ' esas bacariq', coalesce(st->>'ders', 'null'));
 
   --  D2
   x := pg_temp.isle(tok, 'ilk', null, 'ilk', s);
-  perform pg_temp.yaz(d, 'D2', jsonb_array_length(x->'qs') = 9
+  perform pg_temp.yaz(d, 'D2', jsonb_array_length(x->'qs') = 3 * v_ne
       and (select bool_and(pg_temp.has(e::uuid, 'hovuz:' || d || ':A')) from jsonb_array_elements_text(x->'qs') e),
-    'ilkin: 9 sual, hamisi hovuz:A', jsonb_array_length(x->'qs') || ' sual');
+    'ilkin: ' || 3 * v_ne || ' sual (3 x ' || v_ne || '), hamisi hovuz:A', jsonb_array_length(x->'qs') || ' sual');
   perform pg_temp.yaz(d, 'D2b',
     (select phase = 'gozle' from public.ferdi_progress where student_id = v_st and ders = d and bac = v_s1)
-    and (select phase = 'mesq' and not onsert from public.ferdi_progress where student_id = v_st and ders = d and bac = v_s2)
-    and (select phase = 'mesq' and onsert = (select cardinality(onsert) > 0 from public.ferdi_skill where ders = d and bac = v_s3)
-           from public.ferdi_progress where student_id = v_st and ders = d and bac = v_s3),
+    and (v_s2 is null or (select phase = 'mesq' and not onsert from public.ferdi_progress where student_id = v_st and ders = d and bac = v_s2))
+    and (v_s3 is null or (select phase = 'mesq' and onsert = (select cardinality(onsert) > 0 from public.ferdi_skill where ders = d and bac = v_s3)
+           from public.ferdi_progress where student_id = v_st and ders = d and bac = v_s3)),
     'ilkin -> s1 gozle, s2 mesq, s3 mesq (+on sert)',
     (select string_agg(bac || '=' || phase || case when onsert then '+on' else '' end, ' ' order by bac)
        from public.ferdi_progress where student_id = v_st and ders = d));
@@ -322,20 +323,20 @@ begin
   select count(*) into v_n from public.ferdi_skill k where k.ders = d and k.rol = 'esas'
      and (select coalesce(btrim(z->>'ad'), '') <> '' and coalesce(btrim(z->>'izah'), '') <> '' and coalesce(btrim(z->>'numune'), '') <> ''
             from (select public.rpc_ferdi_izah(tok, k.bac) z) y);
-  perform pg_temp.yaz(d, 'D6', v_n = 3, 'izah: rpc_ferdi_izah 3 esas bacariqda ad + izah + numune', v_n || '/3');
+  perform pg_temp.yaz(d, 'D6', v_n = v_ne, 'izah: rpc_ferdi_izah butun esas bacariqlarda ad + izah + numune', v_n || '/' || v_ne);
 
   --  D7
   perform pg_temp.yaz(d, 'D7',
-    (select count(*) = 3 from public.ferdi_progress p join public.ferdi_skill kk on kk.ders = p.ders and kk.bac = p.bac and kk.rol = 'esas'
+    (select count(*) = v_ne from public.ferdi_progress p join public.ferdi_skill kk on kk.ders = p.ders and kk.bac = p.bac and kk.rol = 'esas'
       where p.student_id = v_st and p.ders = d and p.phase = 'gozle'),
-    'mesqden sonra 3 esas bacariq gozle',
+    'mesqden sonra ' || v_ne || ' esas bacariq gozle',
     (select string_agg(bac || '=' || phase || coalesce('/' || result, ''), ' ' order by bac) from public.ferdi_progress where student_id = v_st and ders = d));
 
   --  D8
   perform app.ferdi_test_vaxt(v_st);
   x := pg_temp.isle(tok, 'gec', null, 'duz', s);
   perform pg_temp.yaz(d, 'D8',
-    jsonb_array_length(x->'qs') >= 9
+    jsonb_array_length(x->'qs') >= 3 * v_ne
     and (select bool_and(pg_temp.has(e::uuid, 'hovuz:' || d || ':C') or pg_temp.has(e::uuid, 'hovuz:' || d || ':C2'))
            from jsonb_array_elements_text(x->'qs') e)
     and not exists (select 1 from jsonb_array_elements_text(x->'qs') e
@@ -345,19 +346,19 @@ begin
                      where qq.id = e::uuid and t like 'eyni:%'
                        and exists (select 1 from public.answer_log l where l.student_id = v_st and l.src <> 'ferdi_gec'
                                      and substr(t, 6) = any(l.eyni)))
-    and (select count(*) = 3 from public.ferdi_progress p join public.ferdi_skill kk on kk.ders = p.ders and kk.bac = p.bac and kk.rol = 'esas'
+    and (select count(*) = v_ne from public.ferdi_progress p join public.ferdi_skill kk on kk.ders = p.ders and kk.bac = p.bac and kk.rol = 'esas'
           where p.student_id = v_st and p.ders = d and p.phase = 'kecdi'),
-    'gecikmis: C/C2, gorulmemis sual ve aile; 3 bacariq kecdi',
+    'gecikmis: C/C2, gorulmemis sual ve aile; ' || v_ne || ' bacariq kecdi',
     jsonb_array_length(x->'qs') || ' sual; ' ||
     (select string_agg(bac || '=' || phase, ' ' order by bac) from public.ferdi_progress where student_id = v_st and ders = d));
 
   --  D9
   ptok := public.rpc_parent_login(v_pcode)->>'token';
   st := public.rpc_parent_ferdi(ptok);
-  perform pg_temp.yaz(d, 'D9', st->>'on' = 'true' and st->>'ad' = v_name and jsonb_array_length(st->'skills') = 3
+  perform pg_temp.yaz(d, 'D9', st->>'on' = 'true' and st->>'ad' = v_name and jsonb_array_length(st->'skills') = v_ne
       and (select bool_and(e->>'phase' = 'kecdi') from jsonb_array_elements(st->'skills') e)
       and (st->'next' is null or st->'next' = 'null'::jsonb),
-    'valideyn karti: dersin adi, 3 bacariq kecdi, novbeti addim yoxdur', coalesce(st->>'ad', '?'));
+    'valideyn karti: dersin adi, ' || v_ne || ' bacariq kecdi, novbeti addim yoxdur', coalesce(st->>'ad', '?'));
 
   --  D10
   perform pg_temp.yaz(d, 'D10',
@@ -393,11 +394,16 @@ begin
     'pilot: ' || v_n || coalesce(' (' || v_info || ')', '') || ', pilotsuz: ' || k);
 end $$;
 
---  D12: on sert mesqi yolu (ikinci sagird): ilkin 0/9 -> on sert yoxlamasi sehv -> P mesq
+--  D12: on sert mesqi yolu (ikinci sagird): ilkin hamisi Bilmirəm -> on sert yoxlamasi sehv -> P mesq
 create or replace function pg_temp.dovre_p(d text, p_acc uuid, p_owner uuid) returns void language plpgsql as $$
 declare
   v_st uuid; v_code text; tok text; s jsonb; x jsonb; nx jsonb; k int; v_rol text; ok boolean; v_yol text := '';
 begin
+  --  01.01: hec bir esas bacariqda on sert yoxdursa bu yol tetbiq olunmur (xeta deyil - QEYD)
+  if not exists (select 1 from public.ferdi_skill where ders = d and rol = 'esas' and cardinality(onsert) > 0) then
+    perform pg_temp.yaz(d, 'D12', false, 'on sert mesqi yolu: dersde on serti olan esas bacariq yoxdur (tetbiq olunmur)', '-', true);
+    return;
+  end if;
   loop v_code := app.gen_login_code(8); exit when not exists (select 1 from public.students where login_code = v_code); end loop;
   insert into public.students (account_id, class_id, created_by, full_name, display_name, login_code, parent_code)
   values (p_acc, (select id from public.classes where account_id = p_acc and name = 'Qəbul ' || d), p_owner,
@@ -428,7 +434,7 @@ begin
       exit;
     end if;
   end loop;
-  perform pg_temp.yaz(d, 'D12', false, 'on sert mesqi yolu acilmadi (ilkin 0/9, on sert sehv)', 'yol: ' || v_yol);
+  perform pg_temp.yaz(d, 'D12', false, 'on sert mesqi yolu acilmadi (ilkin hamisi Bilmirəm, on sert sehv)', 'yol: ' || v_yol);
 end $$;
 
 -- --------------------------------------------------------------------- isledilme

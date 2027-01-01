@@ -7,9 +7,9 @@
   Adi dəstə (run_e2e.sh) DAXİL DEYİL - panel_e2e-də bank fərdi materialı yoxdur.
 
   Hər dərs, 390 px:
-    S1  şagird kartı: dərsin adı, «9 sual», «Başla»
-    S2  ilkin yoxlama: 9 sual, variantlar, «Bilmirəm»; bitəndə nəticə — 3 bacarıq öz adları ilə, faiz yox
-    V1  valideyn kartı: dərsin adı, 3 bacarıq sətri, «Fərdi yoxlama — müəllim testlərindən ayrıdır»
+    S1  şagird kartı: dərsin adı, «3 × N sual» (N = əsas bacarıq sayı, 01.01), «Başla»
+    S2  ilkin yoxlama: 3 × N sual, variantlar, «Bilmirəm»; bitəndə nəticə — N bacarıq öz adları ilə, faiz yox
+    V1  valideyn kartı: dərsin adı, N bacarıq sətri, «Fərdi yoxlama — müəllim testlərindən ayrıdır»
 """
 import os, sys
 import psycopg2, psycopg2.extras
@@ -58,13 +58,24 @@ with sync_playwright() as pw:
         ctx = br.new_context(); pg = page(ctx)
         pg.goto(STUDENT); pg.wait_for_selector("#code", timeout=20000)
         pg.fill("#code", r["login_code"]); pg.click("#btnIn"); pg.wait_for_selector("#btnFr", timeout=20000)
-        ok(r["name"] in pg.inner_text("#ferBox h2") and "9 sual" in pg.inner_text("#ferBox")
-           and pg.inner_text("#btnFr").strip() == "Başla", "S1 kart: dərsin adı, «9 sual», «Başla»", pg.inner_text("#ferBox h2"))
+        NQ = 3 * len(skills)
+        ok(r["name"] in pg.inner_text("#ferBox h2") and ("%d sual" % NQ) in pg.inner_text("#ferBox")
+           and pg.inner_text("#btnFr").strip() == "Başla", "S1 kart: dərsin adı, «%d sual», «Başla»" % NQ,
+           pg.inner_text("#ferBox").replace("\n", " ")[:120])
         pg.screenshot(path=SHOT + "/fd_%s_kart.png" % tag, full_page=True)
+        pg.set_viewport_size({"width": 1280, "height": 900}); pg.wait_for_timeout(300)
+        pg.screenshot(path=SHOT + "/fd_%s_kart_1280.png" % tag, full_page=False)
+        pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(300)
+        #  V0 (01.01): ilkinden evvel valideyn «Növbəti addım: ilkin yoxlama (3 × N sual)»
+        c0 = br.new_context(); v0 = page(c0); v0.goto(PARENT); v0.wait_for_selector("#code", timeout=15000)
+        v0.fill("#code", r["parent_code"]); v0.click("#btnIn"); v0.wait_for_selector("#frCard .frv-row", timeout=20000)
+        ok(("ilkin yoxlama (%d sual)" % NQ) in v0.inner_text("#frCard"), "V0 valideyn: «ilkin yoxlama (%d sual)»" % NQ,
+           v0.inner_text("#frCard").replace("\n", " ")[-90:])
+        c0.close()
         pg.click("#btnFr"); pg.wait_for_selector("#frO", timeout=15000)
         ok(pg.locator('#frO [data-fo=""]').count() == 1, "S2 «Bilmirəm» var")
         pg.screenshot(path=SHOT + "/fd_%s_sual.png" % tag, full_page=True)
-        for i in range(9):
+        for i in range(NQ):
             st0 = pg.inner_text(".fr-step")
             ids = [x for x in pg.eval_on_selector_all("#frO [data-fo]", "els => els.map(e => e.getAttribute('data-fo'))") if x]
             pg.click('#frO [data-fo="%s"]' % ids[0])
@@ -75,16 +86,16 @@ with sync_playwright() as pw:
         pg.wait_for_selector(".fr-ttl", timeout=15000)
         rows = pg.eval_on_selector_all(".fr-row", "els => els.map(e => e.innerText.replace(/\\n/g, ' '))")
         t = pg.inner_text("#main")
-        ok(len(rows) == 3 and all(any(s in x for x in rows) for s in skills) and "%" not in t,
-           "S2 ilkin nəticə: 3 bacarıq öz adları ilə, faiz yox", rows)
+        ok(len(rows) == len(skills) and all(any(s in x for x in rows) for s in skills) and "%" not in t,
+           "S2 ilkin nəticə: %d bacarıq öz adları ilə, faiz yox" % len(skills), rows)
         pg.screenshot(path=SHOT + "/fd_%s_netice.png" % tag, full_page=True)
         ok(pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0, "yana sürüşmə yoxdur")
         vp = page(ctx)
         vp.goto(PARENT); vp.wait_for_selector("#code", timeout=15000)
         vp.fill("#code", r["parent_code"]); vp.click("#btnIn"); vp.wait_for_selector("#frCard .frv-row", timeout=20000)
         vt = vp.inner_text("#frCard")
-        ok(r["name"] in vt and vp.locator("#frCard .frv-row").count() == 3 and "müəllim testlərindən ayrıdır" in vt,
-           "V1 valideyn kartı: dərsin adı, 3 bacarıq, əhatə sətri", vt[:80].replace("\n", " "))
+        ok(r["name"] in vt and vp.locator("#frCard .frv-row").count() == len(skills) and "müəllim testlərindən ayrıdır" in vt,
+           "V1 valideyn kartı: dərsin adı, %d bacarıq, əhatə sətri" % len(skills), vt[:80].replace("\n", " "))
         vp.locator("#frCard").scroll_into_view_if_needed(); vp.screenshot(path=SHOT + "/fd_%s_valideyn.png" % tag, full_page=True)
         ctx.close()
     br.close()

@@ -35,7 +35,9 @@ Sözlər: **XƏTA** — mühərrik paketlə işləmir və ya qayda pozulur (canl
 
 ## 3. `ferdi_skill` və `ferdi_hint`
 
-- Dərsdə **tam 3 əsas** (`rol = 'esas'`, `sira` 1, 2, 3); `ad`, `izah`, `numune` boş deyil (E3 ekranı, `rpc_ferdi_izah`).
+- Dərsdə **1–3 əsas** bacarıq (`rol = 'esas'`, `sira` 1..N, boşluqsuz); `ad`, `izah`, `numune` boş deyil (E3 ekranı, `rpc_ferdi_izah`).
+  **01.01 (bankın sualına cavab):** mühərrik və ekranlar bacarıq sayından asılı deyil — hamısı əsas bacarıqların siyahısını gəzir; «3» yalnız bacarıq başına sual sayıdır (3 sual, 2/3-də 4-cü). Şagird kartı və valideyn kartındakı bərkidilmiş «9 sual» mətni 3 × N oldu. Yerli sınaq: bankın 5 ədəd 2 bacarıqlı dərsi (AZ5 1–3, İNF5 1, 3) tam dövrə keçdi, süni 1 bacarıqlı dərs də keçdi. Hökm hədləri dəyişmədi.
+  Ön şərti olmayan dərs (heç bir əsasın `onsert`-i yoxdur) xəta deyil — ön şərt yolu tətbiq olunmur (QEYD).
 - Ön şərt sətri `rol = 'onsert'`, `ad` boş deyil (`izah`/`numune` null ola bilər). Hər ön şərt ən azı bir əsasın `onsert` massivindədir (yoxsa istifadəsizdir — QEYD).
 - `onsert` massivindəki hər kod bu dərsin `ferdi_skill`-ində var (sıra = yoxlama sırası).
 - `ferdi_hint`: dərsin **hər bacarığına** (ön şərt daxil) pillə 1 və 2, boş deyil, ən çoxu 3. Pillə 1 — istiqamət, pillə 2 — bir addım; cavabı və ya rəqəmi demir.
@@ -45,7 +47,7 @@ Sözlər: **XƏTA** — mühərrik paketlə işləmir və ya qayda pozulur (canl
 
 | Hovuz | Mühərrik minimumu (XƏTA) | Standart (QEYD) | Niyə |
 |---|---|---|---|
-| A | **tam 3 sual, 3 ailə** hər əsasda (dərsdə 9) | — | ilkin yoxlama bütün A-nı verir; 3/3, 2/3, 0–1/3 hökmü 3 sual üzərində qurulub |
+| A | **tam 3 sual, 3 ailə** hər əsasda (dərsdə 3 × N: 9 / 6 / 3) | — | ilkin yoxlama bütün A-nı verir; 3/3, 2/3, 0–1/3 hökmü 3 sual üzərində qurulub |
 | B | **≥ 4 ailə** | ≥ 7 ailə | uğur: son 5 cavabda ≥ 4 düz, **≥ 4 fərqli ailə**, ≥ 3 köməksiz; 4-dən az ailə — uğur mümkün deyil (`mesq_sual_yox`) |
 | C + C2 | **≥ 3 ailə** (bir raund) | C ≥ 3, C2 ≥ 5 ailə | raund 3 sual (+4-cü); ikinci raund və «yenidən» üçün ehtiyat |
 | P yoxlama (`published`) | **≥ 1** | ≥ 3 | yoxlama ön şərt başına 3-ə qədər götürür |
@@ -68,7 +70,8 @@ Pilot hesabında (`app.ferdi_ehtiyat(hesab)`) dərsin `C`, `C2`, `P1`, `P2` niş
 
 1. **Statik:** `python3 test/ferdi_paket_yoxla.py --ders <slug>` (bank `db/` fayllarından; status təxminidir) → XƏTA 0.
 2. **Baza:** canlıya bərabər yerli surət — `db/run.sh` + run.sh-də olmayan bank faylları (`sort -V`), sonra 945 (saxta admin lazımdır), 955, 956.
-3. **Dinamik:** `psql -d <baza> -v ders=<slug> -f db/test/ferdi_paket_qebul.sql` → «HAMISI KECDI». Alət öz müvəqqəti hesabını, qrupunu və iki süni şagirdi yaradır (`app.ferdi_sagird_ders`), sonda **rollback** edir. Dövrə: ilkin (9 A; s1 3/3, s2 2/3, s3 Bilmirəm) → ön şərt yoxlaması → məşq (B / P məşq, ipucu 2 pillə, izah) → gecikmiş (C/C2, görülməmiş sual və ailə) → 3 bacarıq keçdi → valideyn kartı → jurnal → ehtiyat (pilot hesabda seçim yollarına düşmür, pilotsuzda düşür). İkinci şagird: ilkin 0/9 → ön şərt səhv → ön şərt məşqi.
+3. **Dinamik:** `psql -d <baza> -v ders=<slug> -f db/test/ferdi_paket_qebul.sql` → «HAMISI KECDI». Alət öz müvəqqəti hesabını, qrupunu və iki süni şagirdi yaradır (`app.ferdi_sagird_ders`), sonda **rollback** edir. Dövrə: ilkin (3 × N A; s1 3/3, s2 2/3, s3 Bilmirəm — olan bacarıqlar) → ön şərt yoxlaması → məşq (B / P məşq, ipucu 2 pillə, izah) → gecikmiş (C/C2, görülməmiş sual və ailə) → N bacarıq keçdi → valideyn kartı → jurnal → ehtiyat (pilot hesabda seçim yollarına düşmür, pilotsuzda düşür). İkinci şagird: ilkin hamısı «Bilmirəm» → ön şərt səhv → ön şərt məşqi (dərsdə ön şərt yoxdursa QEYD).
+   Statik yoxlayıcı (01.01): `with d (ext, t, p)` və `with d (ext, b, h)` nişan formalarını da oxuyur — hər `update` özündən əvvəlki bloku işlədir.
 4. Regressiya: `ferdi_ders_qebul.sql`, `smoke_ferdi_kesr`, `smoke_ferdi_cox_ders` yaşıl.
 5. Canlı: bank faylları → Sahib işlədir → `app.ferdi_sagird_ders(<süni şagird>, <slug>)` → GPT/e2e ekran yoxlaması. **Bu addım bu sənədlə təsdiqlənmir.**
 

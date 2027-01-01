@@ -146,7 +146,7 @@
       //  946: novbeti addim SERVERDEN - sagirdin duymesi ile eyni menbe (app.ferdi_state.next)
       var n = v.next || null, nad = n && n.ad ? esc(n.ad) : "";
       if (n) {
-        next = n.kind === "ilk" ? (n.davam ? "ilkin yoxlama (yarımçıqdır)" : "ilkin yoxlama (9 sual)")
+        next = n.kind === "ilk" ? (n.davam ? "ilkin yoxlama (yarımçıqdır)" : "ilkin yoxlama (" + 3 * (sk.length || 3) + " sual)")   // 01.01: 3 x esas bacariq sayi (skills yalniz esas)
              : n.kind === "gec" ? (n.davam ? "gecikmiş yoxlama (yarımçıqdır)" : "gecikmiş yoxlama — vaxtı çatıb")
              : n.kind === "onsert" ? nad + " — əvvəl ön şərt yoxlaması" + (n.davam ? " (yarımçıqdır)" : "")
              : n.rol === "onsert" ? nad + " — ön şərt məşqi"
