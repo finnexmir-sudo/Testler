@@ -179,6 +179,10 @@ def emul(bank_db):
                 prev = [(cols, rows) for pos, cols, rows in blocks if pos < m.start()]
                 targets = []
                 ma = re.search(r"\|\|\s*(?:array\[\s*)?d\.(\w+)", body)
+                #  1674 formasi: «|| array(select y from unnest(d.t) y where y like 'hovuz:%' or <sualda bac: yoxdur>)»
+                mu = re.search(r"\|\|\s*array\(\s*select\s+y\s+from\s+unnest\(\s*d\.(\w+)\s*\)", body, re.I)
+                yalniz_hovuz = bool(mu) and "y like 'hovuz:%'" in body
+                ma = ma or mu
                 if prev and ma and ma.group(1) in prev[-1][0]:
                     cols, rows = prev[-1]
                     ai = cols.index(ma.group(1))
@@ -191,7 +195,10 @@ def emul(bank_db):
                             continue
                         if ci is not None and (len(t) <= ci or t[ci] not in tags[t[0]]):
                             continue
-                        targets.append((t[0], t[ai] if isinstance(t[ai], list) else [t[ai]],
+                        add = t[ai] if isinstance(t[ai], list) else [t[ai]]
+                        if yalniz_hovuz and any(x.startswith("bac:") for x in tags[t[0]]):
+                            add = [y for y in add if y.startswith("hovuz:")]
+                        targets.append((t[0], add,
                                         (str(t[pi]).lower() == "true") if pi is not None and len(t) > pi else None))
             else:
                 mx = (re.search(r"ext_key\s+in\s*\((.*?)\)", body, re.S) or
